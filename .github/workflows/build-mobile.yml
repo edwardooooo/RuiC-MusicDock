@@ -1,29 +1,81 @@
-name: Mobile smoke builds
-on: workflow_dispatch
+name: Mobile builds (Android & iOS)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
 permissions:
-  contents: read
+  contents: write
+
 jobs:
-  ios:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash mobile/ios/build.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MusicDock-iOS-simulator
-          path: mobile/ios/build/MusicDock-iOS-simulator.zip
   android:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - run: ./mobile/android/build.ps1
-      - uses: actions/upload-artifact@v4
+          java-version: "17"
+
+      - name: Install Android SDK (platform 35 + build-tools 35.0.0)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdk = 'C:\Android\android-sdk'
+          $sdkm = "$sdk\cmdline-tools\latest\bin\sdkmanager.bat"
+          if (-not (Test-Path -LiteralPath $sdkm)) {
+            $zip = Join-Path $env:RUNNER_TEMP 'cmdline-tools.zip'
+            Invoke-WebRequest -Uri 'https://dl.google.com/android/repository/commandlinetools-win-12266719_latest.zip' -OutFile $zip
+            $unzip = Join-Path $env:RUNNER_TEMP 'cmdline-tools-unzip'
+            Expand-Archive -LiteralPath $zip -DestinationPath $unzip -Force
+            New-Item -ItemType Directory -Force -Path "$sdk\cmdline-tools" | Out-Null
+            Move-Item -LiteralPath (Join-Path $unzip 'cmdline-tools') -Destination "$sdk\cmdline-tools\latest"
+          }
+          $env:ANDROID_HOME = $sdk
+          $env:ANDROID_SDK_ROOT = $sdk
+          ("y`n" * 24) | & $sdkm --sdk_root=$sdk --licenses | Out-Null
+          & $sdkm --sdk_root=$sdk 'platforms;android-35' 'build-tools;35.0.0'
+          if ($LASTEXITCODE -ne 0) { throw 'sdkmanager failed to install platform 35 / build-tools 35.0.0' }
+          "ANDROID_HOME=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "ANDROID_SDK_ROOT=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build Android APK (debug-signed test build)
+        shell: pwsh
+        run: ./mobile/android/build.ps1
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: MusicDock-Android-test
-          path: mobile/android/build/*-test.apk
+          name: MusicDock-Android
+          path: mobile/android/build/MusicDock-*-Android-test.apk
+          if-no-files-found: error
+
+      - name: Publish APK to release (tags)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: mobile/android/build/MusicDock-*-Android-test.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build iOS simulator app (unsigned)
+        run: bash mobile/ios/build.sh
+
+      - name: Upload iOS simulator artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusicDock-iOS
+          path: mobile/ios/build/MusicDock-*-iOS-simulator.zip
+          if-no-files-found: error
+
+      - name: Publish iOS simulator zip to release (tags)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: mobile/ios/build/MusicDock-*-iOS-simulator.zip
