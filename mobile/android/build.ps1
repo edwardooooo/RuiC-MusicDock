@@ -21,6 +21,14 @@ function Invoke-DockBuildStep([string]$command, [string[]]$arguments) {
 }
 Push-Location $PSScriptRoot
 try {
+  # 仓库用 base64 文本分发图标，构建前还原成 res\drawable\ic_launcher.png
+  $iconB64=Join-Path $PSScriptRoot 'icon\ic_launcher.png.b64'
+  if (Test-Path -LiteralPath $iconB64) {
+    $iconOut=Join-Path $PSScriptRoot 'res\drawable\ic_launcher.png'
+    [IO.File]::WriteAllBytes($iconOut,[Convert]::FromBase64String((Get-Content -LiteralPath $iconB64 -Raw)))
+  }
+  $Version=([regex]::Match((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'AndroidManifest.xml') -Raw),'android:versionName="([^"]+)"')).Groups[1].Value
+  if (!$Version) { throw 'Could not read android:versionName from AndroidManifest.xml' }
   $jar="$Platform\android.jar"
   $out=Join-Path $PSScriptRoot 'build'
   $work=Join-Path $out ([guid]::NewGuid().ToString('N'))
@@ -37,7 +45,7 @@ try {
     New-Item -Force -ItemType Directory -Path (Split-Path $Key) | Out-Null
     Invoke-DockBuildStep "$Jdk\bin\keytool.exe" @('-genkeypair','-keystore',$Key,'-alias','androiddebugkey','-keyalg','RSA','-keysize','2048','-validity','10000','-dname','CN=Android Debug,O=Android,C=US','-storepass','android','-keypass','android')
   }
-  $apk="$out\MusicDock-2.1.1-Android-test.apk"
+  $apk="$out\MusicDock-$Version-Android-test.apk"
   Invoke-DockBuildStep "$Jdk\bin\java.exe" @('-jar',"$Tools\lib\apksigner.jar",'sign','--ks',$Key,'--ks-key-alias','androiddebugkey','--ks-pass','pass:android','--key-pass','pass:android','--v4-signing-enabled','false','--out',$apk,"$out\unsigned.apk")
   Invoke-DockBuildStep "$Jdk\bin\java.exe" @('-jar',"$Tools\lib\apksigner.jar",'verify','--verbose',$apk)
   Get-Item $apk | Select-Object FullName,Length
