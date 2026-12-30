@@ -60,7 +60,8 @@ jobs:
           files: mobile/android/build/MusicDock-*-Android-test.apk
 
   ios:
-    runs-on: macos-latest
+    # macOS arm64 (macos-latest) 队列经常长时间拿不到机器，这里固定用 Intel 版 runner。
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
