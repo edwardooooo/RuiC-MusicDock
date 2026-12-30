@@ -26,12 +26,57 @@ fn main() {
     println!("cargo:rustc-link-lib=objc");
 }
 
+// 仓库里的 ICO/PNG 以 base64 文本（packaging/*.b64）随源码分发，
+// 构建时在这里解码并写回 packaging/，供 rc.exe、Inno Setup 和 Linux 打包脚本使用。
+#[cfg(not(target_os = "macos"))]
+fn materialize_icons() {
+    use std::path::PathBuf;
+    use std::{env, fs};
+
+    let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+    let packaging = manifest.parent().unwrap().join("packaging");
+    for name in ["musicdock.ico", "musicdock.png"] {
+        let source = packaging.join(format!("{name}.b64"));
+        println!("cargo:rerun-if-changed={}", source.display());
+        let Ok(text) = fs::read_to_string(&source) else {
+            continue;
+        };
+        let mut decoded: Vec<u8> = Vec::with_capacity(text.len() / 4 * 3);
+        let mut acc: u32 = 0;
+        let mut bits: u32 = 0;
+        for byte in text.bytes() {
+            let value = match byte {
+                b'A'..=b'Z' => byte - b'A',
+                b'a'..=b'z' => byte - b'a' + 26,
+                b'0'..=b'9' => byte - b'0' + 52,
+                b'+' => 62,
+                b'/' => 63,
+                _ => continue,
+            };
+            acc = (acc << 6) | value as u32;
+            bits += 6;
+            if bits >= 8 {
+                bits -= 8;
+                decoded.push((acc >> bits) as u8);
+                acc &= (1 << bits) - 1;
+            }
+        }
+        let target = packaging.join(name);
+        if fs::read(&target).ok().as_deref() != Some(decoded.as_slice()) {
+            fs::write(&target, &decoded)
+                .unwrap_or_else(|error| panic!("写入 {} 失败：{error}", target.display()));
+        }
+    }
+}
+
 // Windows 版把应用图标与版本信息编译成资源库并链接进 MusicDock.exe，
 // 资源管理器、任务栏和窗口标题栏才能显示正确图标。
 #[cfg(target_os = "windows")]
 fn main() {
     use std::path::{Path, PathBuf};
     use std::{env, fs, process::Command};
+
+    materialize_icons();
 
     fn in_dir(dir: &Path, arch: &str) -> Option<PathBuf> {
         let candidate = dir.join(arch).join("rc.exe");
@@ -143,6 +188,8 @@ END
     println!("cargo:rustc-link-lib=dylib=resource");
 }
 
-// Linux 版由桌面入口文件提供图标，不需要编译资源。
+// Linux 版由桌面入口文件提供图标，不需要编译资源，只需要还原 PNG 图标。
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-fn main() {}
+fn main() {
+    materialize_icons();
+}
