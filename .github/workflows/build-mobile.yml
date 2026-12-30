@@ -72,11 +72,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MusicDock-iOS
-          path: mobile/ios/build/MusicDock-*-iOS-simulator.zip
+          path: |
+            mobile/ios/build/MusicDock-*-iOS-unsigned.ipa
+            mobile/ios/build/MusicDock-*-iOS-simulator.zip
           if-no-files-found: error
 
       - name: Publish iOS simulator zip to release (tags)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: mobile/ios/build/MusicDock-*-iOS-simulator.zip
+          files: |
+            mobile/ios/build/MusicDock-*-iOS-unsigned.ipa
+            mobile/ios/build/MusicDock-*-iOS-simulator.zip
