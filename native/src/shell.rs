@@ -13,6 +13,12 @@ use wry::{DragDropEvent, NewWindowResponse, PageLoadEvent, Rect, WebView, WebVie
 
 const SITES: &str = include_str!("../sites.json");
 
+#[cfg(windows)]
+fn with_app_icon(builder: WindowBuilder) -> WindowBuilder {
+    use tao::platform::windows::IconExtWindows;
+    builder.with_window_icon(tao::window::Icon::from_resource(1, None).ok())
+}
+
 enum UserEvent {
     Bridge {
         id: u64,
@@ -86,11 +92,13 @@ pub fn run(url: String, local: server::LocalFiles) -> Result<()> {
     let sites: V = serde_json::from_str(SITES)?;
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
-    let window = WindowBuilder::new()
+    let builder = WindowBuilder::new()
         .with_title("音乐坞")
         .with_inner_size(LogicalSize::new(1280.0, 820.0))
-        .with_min_inner_size(LogicalSize::new(800.0, 585.0))
-        .build(&event_loop)?;
+        .with_min_inner_size(LogicalSize::new(800.0, 585.0));
+    #[cfg(windows)]
+    let builder = with_app_icon(builder);
+    let window = builder.build(&event_loop)?;
     let main_id = window.id();
     let data_base = db::expand(&std::env::var("MUSICDOCK_HOME").unwrap_or("~/.musicdock".into()));
     let main_dir = data_base.join("webview").join("main");
@@ -389,11 +397,13 @@ impl AppState {
             return Ok(());
         }
         let title = format!("{} · 音乐坞", s(&site["name"]));
-        let window = WindowBuilder::new()
+        let builder = WindowBuilder::new()
             .with_title(&title)
             .with_inner_size(LogicalSize::new(1100.0, 770.0))
-            .with_min_inner_size(LogicalSize::new(740.0, 520.0))
-            .build(target)?;
+            .with_min_inner_size(LogicalSize::new(740.0, 520.0));
+        #[cfg(windows)]
+        let builder = with_app_icon(builder);
+        let window = builder.build(target)?;
         let base = db::expand(&std::env::var("MUSICDOCK_HOME").unwrap_or("~/.musicdock".into()));
         let data_dir = base.join("webview").join(key);
         let _ = fs::create_dir_all(&data_dir);
