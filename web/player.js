@@ -222,6 +222,9 @@ function loadSong(index, autoplay = true) {
   if (state.view === "search") {
     for (const row of $$("#results [data-uid]")) row.classList.toggle("is-playing", row.dataset.uid === track.uid);
   }
+  if (state.view === "favorites") {
+    for (const row of $$("#favoritesList [data-uid]")) row.classList.toggle("is-playing", row.dataset.uid === track.uid);
+  }
 }
 
 function playAudio() {
@@ -286,6 +289,7 @@ function closePlayer() {
   deck.files = [];
   if (state.view === "now") switchView("search");
   renderResults();
+  if (state.view === "favorites") renderFavorites();
 }
 
 function showPlayList() {
