@@ -144,7 +144,7 @@ function showTitle(track) {
   $("#playerArtist").textContent = [track.artist_text, track.album].filter(Boolean).join(" · ");
   $(".track-link").title = [track.title,track.artist_text,track.album].filter(Boolean).join(" · ");
   $("#orbCover").alt = (track.album || track.title) + " 专辑封面";
-  document.title = track.title + " · " + track.artist_text + " — 音乐坞";
+  document.title = track.title + " · " + track.artist_text + " — 小雅音乐坞";
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({title: track.title, artist: track.artist_text, album: track.album});
   }
@@ -283,7 +283,7 @@ function closePlayer() {
   $("#player").hidden = $("#lyricsFloat").hidden = true;
   $("#playerLyrics").classList.remove("is-on");
   document.body.classList.remove("player-open", "is-playing");
-  document.title = "音乐坞 MusicDock";
+  document.title = "小雅音乐坞 MusicDock";
   deck.list = [];
   for (const url of deck.files) URL.revokeObjectURL(url);
   deck.files = [];
