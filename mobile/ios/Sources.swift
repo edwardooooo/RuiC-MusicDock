@@ -54,6 +54,17 @@ struct Track: Identifiable, Codable, Hashable {
         link: "https://raw.githubusercontent.com/HRuiCcc/RuiC-MusicDock/8d96ec794bc572bf80e8efccb98e344bb28c8be0/web/tide.mp3", format: "MP3")
 }
 
+enum FavoritesStore {
+    static func encode(_ tracks: [Track]) -> Data {
+        (try? JSONEncoder().encode(tracks)) ?? Data()
+    }
+    static func decode(_ data: Data) -> [Track] {
+        guard let list = try? JSONDecoder().decode([Track].self, from: data) else { return [] }
+        var seen = Set<String>()
+        return list.filter { seen.insert($0.id).inserted }
+    }
+}
+
 struct Verse: Identifiable {
     var id: Int
     var text: String
