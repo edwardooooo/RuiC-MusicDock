@@ -7,6 +7,7 @@ final class Player: ObservableObject {
     @Published var tab = 0
     @Published var results = [Track]()
     @Published var library = Library.load()
+    @Published var favorites = Library.loadFavorites()
     @Published var jobs = [Job]()
     @Published var pending = 0
     @Published var errors = 0
@@ -80,6 +81,17 @@ final class Player: ObservableObject {
         }
     }
     func saved(_ t: Track) -> Track? { library.first { $0.id == t.id } }
+    func favorite(_ t: Track) -> Bool { favorites.contains { $0.id == t.id } }
+    func toggleFavorite(_ t: Track) {
+        if let i = favorites.firstIndex(where: { $0.id == t.id }) { favorites.remove(at:i) }
+        else { favorites.insert(t,at:0) }
+        Library.saveFavorites(favorites)
+    }
+    func addFavorites(_ list: [Track]) {
+        var changed = false
+        for t in list.reversed() where !favorite(t) { favorites.insert(t,at:0); changed = true }
+        if changed { Library.saveFavorites(favorites) }
+    }
 
     func search(_ text: String, mask: Int) {
         let word = text.trimmingCharacters(in:.whitespacesAndNewlines)
