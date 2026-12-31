@@ -24,6 +24,13 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS favorites (
+    uid TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    extra TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_favorites_created ON favorites(created_at DESC);
 CREATE TEMP TABLE tracks(uid TEXT PRIMARY KEY,data TEXT,extra TEXT,expires INTEGER);
 CREATE INDEX temp.track_expiry ON tracks(expires);
 CREATE TEMP TABLE lines(uid TEXT PRIMARY KEY,data TEXT,expires INTEGER);
