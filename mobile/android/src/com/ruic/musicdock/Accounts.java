@@ -46,7 +46,7 @@ final class Accounts {
             JSONArray sites=sites(a);
             ScrollView scroll=new ScrollView(a);
             LinearLayout list=a.stack(true);a.pad(list,20,6);scroll.addView(list);
-            TextView info=a.add(list,a.text("在音乐坞内登录，系统会保存官网允许保留的会话。外部登录由对应 App 或浏览器管理。",13,a.muted,false),-1,-2,0);
+            TextView info=a.add(list,a.text("在小雅音乐坞内登录，系统会保存官网允许保留的会话。外部登录由对应 App 或浏览器管理。",13,a.muted,false),-1,-2,0);
             info.setSingleLine(false);info.setLineSpacing(a.dp(3),1);
             AlertDialog dialog=new AlertDialog.Builder(a).setTitle("账号与登录").setView(scroll)
                 .setPositiveButton("完成",null)
@@ -70,8 +70,8 @@ final class Accounts {
         String id=site.optString("id"), name=site.optString("name");
         boolean oauth=Auth.config(site)!=null;
         List<String> items=new ArrayList<>();
-        if(oauth)items.add("授权音乐坞");
-        items.add("在音乐坞内登录 / 查看");
+        if(oauth)items.add("授权小雅音乐坞");
+        items.add("在小雅音乐坞内登录 / 查看");
         items.add("打开官方 App 或浏览器");
         if(oauth)items.add("移除本机授权");
         display(a,new AlertDialog.Builder(a).setTitle(name).setItems(items.toArray(new String[0]),(d,index)->{
@@ -116,7 +116,7 @@ final class Accounts {
     }
     static void confirmClear(Main a,JSONArray sites){
         display(a,new AlertDialog.Builder(a).setTitle("清除全部站内登录？")
-            .setMessage("这会清除五个平台在音乐坞内的网页会话和站点数据。外部 App、浏览器、授权令牌和本地音乐均保留。")
+            .setMessage("这会清除五个平台在小雅音乐坞内的网页会话和站点数据。外部 App、浏览器、授权令牌和本地音乐均保留。")
             .setPositiveButton("清除",(d,w)->{
                 try{
                     clearWeb(a,sites,()->{
