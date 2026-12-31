@@ -6,7 +6,7 @@
 ; 应用使用系统 WebView2（Windows 10/11 自带或已通过 Edge 安装），不再打包 Electron。
 
 #define AppName "MusicDock"
-#define AppNameCn "音乐坞"
+#define AppNameCn "小雅音乐坞"
 #define AppVersion GetEnv("MUSICDOCK_VERSION")
 #define AppPublisher "HRuiCcc"
 #define AppUrl "https://github.com/HRuiCcc/RuiC-MusicDock"
