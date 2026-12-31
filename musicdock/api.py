@@ -278,10 +278,11 @@ def create_app() -> FastAPI:
         if len(payload.items) > 100:
             raise HTTPException(status_code=400, detail="一次最多 100 首")
         search_service: SearchService = request.app.state.search
+        library: Library = request.app.state.library
         manager: DownloadManager = request.app.state.manager
         tracks: list[Track] = []
         for item in payload.items:
-            track = _resolve_item(search_service, item)
+            track = _resolve_item(search_service, item, library)
             if track and track.source in BY_KEY:
                 tracks.append(track)
         if not tracks:
@@ -498,6 +499,50 @@ def create_app() -> FastAPI:
         search_service.remember(tracks)
         return result
 
+    @app.get("/api/favorites")
+    async def favorites(request: Request):
+        library: Library = request.app.state.library
+        items = library.favorites()
+        return {"items": items, "count": len(items)}
+
+    @app.post("/api/favorites")
+    async def add_favorites(request: Request):
+        try:
+            payload = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="请求格式无效") from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="请求格式无效")
+        raw_uids = payload.get("uids")
+        if isinstance(raw_uids, list):
+            uids = [str(item).strip() for item in raw_uids]
+        else:
+            uid = str(payload.get("uid") or "").strip()
+            uids = [uid] if uid else []
+        uids = [uid for uid in uids if uid]
+        if not uids:
+            raise HTTPException(status_code=400, detail="缺少歌曲 uid")
+        search_service: SearchService = request.app.state.search
+        library: Library = request.app.state.library
+        tracks: list[Track] = []
+        missing: list[str] = []
+        for uid in uids:
+            track = search_service.get(uid) or library.favorite_track(uid)
+            if track is None:
+                missing.append(uid)
+                continue
+            tracks.append(track)
+        result = library.add_favorites(tracks)
+        result["missing"] = missing
+        if result["added"] == 0 and result["existing"] == 0 and missing:
+            raise HTTPException(status_code=400, detail="搜索结果已过期，请重新搜索后再收藏")
+        return result
+
+    @app.delete("/api/favorites/{uid:path}")
+    async def remove_favorite(request: Request, uid: str):
+        library: Library = request.app.state.library
+        return library.remove_favorite(uid)
+
     @app.get("/api/settings")
     async def get_settings(request: Request):
         library: Library = request.app.state.library
@@ -557,16 +602,25 @@ def _require_track(request: Request, uid: str) -> Track:
     search_service: SearchService = request.app.state.search
     track = search_service.get(uid)
     if not track:
+        library: Library | None = getattr(request.app.state, "library", None)
+        track = library.favorite_track(uid) if library is not None else None
+    if not track:
         raise HTTPException(status_code=404, detail="结果已过期，请重新搜索")
     return track
 
 
-def _resolve_item(search_service: SearchService, item: dict[str, Any]) -> Track | None:
+def _resolve_item(
+    search_service: SearchService, item: dict[str, Any], library: Library | None = None
+) -> Track | None:
     uid = str(item.get("uid") or "")
     if uid:
         cached = search_service.get(uid)
         if cached:
             return cached
+        if library is not None:
+            saved = library.favorite_track(uid)
+            if saved:
+                return saved
     if item.get("source") and item.get("source_id"):
         return Track.from_dict(item)
     return None
