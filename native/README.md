@@ -1,4 +1,4 @@
-# 音乐坞 · Rust 桌面版
+# 小雅音乐坞 · Rust 桌面版
 
 桌面版支持 macOS 14 及以上（Apple 芯片 Mac，使用系统 WebKit），以及 Windows 和 Linux（系统 WebView：WebView2 / WebKitGTK），不需要安装 Python、Node.js 或 Electron。浏览器入口保留。
 
