@@ -48,7 +48,7 @@ def test_web_brand_uses_hd_image_and_spins_while_playing():
     assert "@media (prefers-reduced-motion: reduce)" not in css
 
     html = (ROOT / "web/index.html").read_text(encoding="utf-8")
-    assert 'href="static/favicon.svg?v=2.1.6"' in html
+    assert 'href="static/favicon.svg?v=2.1.7"' in html
 
     svg = (ROOT / "web/favicon.svg").read_text(encoding="utf-8")
     encoded = svg.split('href="data:image/png;base64,', 1)[1].split('"', 1)[0]
@@ -56,7 +56,7 @@ def test_web_brand_uses_hd_image_and_spins_while_playing():
 
 
 def test_desktop_and_mobile_icon_assets_are_hd():
-    assert _png_size(_load_b64("packaging/musicdock.png.b64")) == (256, 256)
+    assert _png_size(_load_b64("packaging/musicdock.png.b64")) == (512, 512)
     ico = _load_b64("packaging/musicdock.ico.b64")
     assert ico[:4] == b"\x00\x00\x01\x00"
     count = struct.unpack("<H", ico[4:6])[0]
@@ -68,9 +68,9 @@ def test_desktop_and_mobile_icon_assets_are_hd():
         sizes.add((width, height))
     assert {(16, 16), (32, 32), (48, 48), (128, 128), (256, 256)} <= sizes
 
-    assert _png_size(_load_b64("mobile/android/icon/ic_launcher.png.b64")) == (256, 256)
-    assert _png_size(_load_b64("mobile/android/icon/ic_brand.png.b64")) == (256, 256)
-    assert _png_size(_load_b64("mobile/ios/brand/Brand.png.b64")) == (256, 256)
+    assert _png_size(_load_b64("mobile/android/icon/ic_launcher.png.b64")) == (512, 512)
+    assert _png_size(_load_b64("mobile/android/icon/ic_brand.png.b64")) == (512, 512)
+    assert _png_size(_load_b64("mobile/ios/brand/Brand.png.b64")) == (512, 512)
     assert _jpeg_size(_load_b64("mobile/ios/brand/AppIcon.jpg.b64")) == (1024, 1024)
 
     imageset = json.loads(
@@ -107,7 +107,7 @@ def test_brand_icons_are_transparent_cutouts_without_dark_disc():
         "mobile/ios/brand/Brand.png.b64",
     ):
         data = _load_b64(relative)
-        assert _png_size(data) == (256, 256), relative
+        assert _png_size(data) == (512, 512), relative
         assert _png_first_pixel_alpha(data) == 0, relative
 
     ico = _load_b64("packaging/musicdock.ico.b64")
