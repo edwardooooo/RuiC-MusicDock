@@ -93,7 +93,7 @@ pub fn run(url: String, local: server::LocalFiles) -> Result<()> {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
     let builder = WindowBuilder::new()
-        .with_title("音乐坞")
+        .with_title("小雅音乐坞")
         .with_inner_size(LogicalSize::new(1280.0, 820.0))
         .with_min_inner_size(LogicalSize::new(800.0, 585.0));
     #[cfg(windows)]
@@ -396,7 +396,7 @@ impl AppState {
             let _ = account.page.load_url(s(&site["url"]));
             return Ok(());
         }
-        let title = format!("{} · 音乐坞", s(&site["name"]));
+        let title = format!("{} · 小雅音乐坞", s(&site["name"]));
         let builder = WindowBuilder::new()
             .with_title(&title)
             .with_inner_size(LogicalSize::new(1100.0, 770.0))
@@ -787,7 +787,7 @@ fn scan_script(site: &V) -> String {
 }
 
 const TOOLBAR_HTML: &str = r#"<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>音乐坞</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>小雅音乐坞</title>
 <style>
 html,body{margin:0;height:100%;background:#121723;color:#e8edf5;font:13px system-ui,"Microsoft YaHei",sans-serif;overflow:hidden}
 header{height:56px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid #ffffff14}
@@ -801,7 +801,7 @@ button:hover:not(:disabled){background:#ffffff19}button:disabled{opacity:.4;curs
 <div class="actions">
 <button data-action="back">后退</button><button data-action="reload">刷新</button>
 <button data-action="home">首页</button><button data-action="scan">重新扫码</button>
-<button data-action="import" id="import">导入当前歌单</button><button data-action="close">回到音乐坞</button>
+<button data-action="import" id="import">导入当前歌单</button><button data-action="close">回到小雅音乐坞</button>
 </div></header>
 <script>
 for (const b of document.querySelectorAll("button[data-action]")) b.onclick = () => window.ipc.postMessage(JSON.stringify({action:"toolbar", button:b.dataset.action}));
