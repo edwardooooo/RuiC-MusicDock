@@ -19,8 +19,8 @@ public final class Main extends Activity {
     final int bg=0xff08090e,white=0xfff2f4ff,muted=0xffa1a6b7,gold=0xffffd6a4,ice=0xffa6cdff,panel=0xff191c26,line=0xff30343e;
     Dock app;
     LinearLayout root,page,browse,searchBox,mini,nav;
-    TextView title,artist,elapsed,length,summary,localTitle,miniTitle,filter,extras,quality;
-    TextView[] lyric=new TextView[3],labels=new TextView[3];
+    TextView title,artist,elapsed,length,summary,localTitle,miniTitle,filter,extras,quality,favAll;
+    TextView[] lyric=new TextView[3],labels=new TextView[4];
     Icons play,save,miniPlay,mode;
     SeekBar seek;
     ListView list;
@@ -92,7 +92,7 @@ public final class Main extends Activity {
         LinearLayout tools=add(header,stack(false),-2,42,0);tools.setBackground(glass(0xff2a2a32,0xff141720,25));
         add(tools,icon("controls","设置",white,21,this::settings),48,42,0);
         add(tools,icon("list","导入歌单",white,21,this::playlist),46,42,0);
-        add(tools,icon("download","下载队列",white,21,()->show(3)),46,42,0);
+        add(tools,icon("download","下载队列",white,21,()->show(4)),46,42,0);
         buildPlayer();buildBrowse();
         mini=add(root,stack(false),-1,54,0);pad(mini,18,0);mini.setBackgroundColor(panel);
         mini.setOnClickListener(v->show(0));
@@ -102,10 +102,10 @@ public final class Main extends Activity {
         add(mini,icon("next","下一首",white,20,()->app.step(1)),44,48,0);
         LinearLayout bottom=add(root,stack(false),-1,76,0);pad(bottom,18,0);
         nav=add(bottom,stack(false),-1,54,0);nav.setBackground(glass(0xff292a33,0xff13161c,30));pad(nav,5,4);
-        for(int i=0;i<3;i++){
+        for(int i=0;i<4;i++){
             int n=i;LinearLayout item=add(nav,stack(false),0,-1,1);item.setGravity(Gravity.CENTER);item.setOnClickListener(v->show(n));
-            String s=new String[]{"正在播放","搜索","曲库"}[i];
-            add(item,new Icons(this,new String[]{"pulse","search","music"}[i],s,white,18),24,24,0);
+            String s=new String[]{"正在播放","搜索","收藏","曲库"}[i];
+            add(item,new Icons(this,new String[]{"pulse","search","star","music"}[i],s,white,18),24,24,0);
             labels[i]=add(item,text(" "+s,14,white,true),-2,-2,0);
         }
         setContentView(root);show(state==null?0:state.getInt("tab"));
@@ -172,10 +172,11 @@ public final class Main extends Activity {
         libraryQuery.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
             public void onTextChanged(CharSequence s,int a,int b,int c){}
-            public void afterTextChanged(Editable e){if(tab==2)refresh();}
+            public void afterTextChanged(Editable e){if(tab==3)refresh();}
         });
         LinearLayout headline=add(browse,stack(false),-1,50,0);
         summary=add(headline,text("",13,muted,false),0,-1,1);
+        favAll=add(headline,button("收藏所选",gold,this::favoriteSelected),-2,44,0);favAll.setVisibility(GONE);
         extras=add(headline,button("",gold,this::extra),-2,44,0);
         list=add(browse,new ListView(this),-1,0,1);
         list.setDivider(new ColorDrawable(0x17ffffff));list.setDividerHeight(1);list.setAdapter(adapter);
@@ -187,8 +188,8 @@ public final class Main extends Activity {
         tab=value;hideKeyboard();selecting=false;selected.clear();
         page.setVisibility(tab==0?VISIBLE:GONE);browse.setVisibility(tab!=0?VISIBLE:GONE);
         mini.setVisibility(tab!=0?VISIBLE:GONE);searchBox.setVisibility(tab==1?VISIBLE:GONE);
-        libraryQuery.setVisibility(tab==2?VISIBLE:GONE);localTitle.setText(new String[]{"","搜索音乐","本地曲库","下载队列"}[tab]);
-        for(int i=0;i<3;i++){
+        libraryQuery.setVisibility(tab==3?VISIBLE:GONE);localTitle.setText(new String[]{"","搜索音乐","收藏夹","本地曲库","下载队列"}[tab]);
+        for(int i=0;i<4;i++){
             LinearLayout item=(LinearLayout)nav.getChildAt(i);
             item.setBackground(i==tab?glass(0xff525159,0xff2c303b,25):null);
             labels[i].setTextColor(i==tab?white:muted);
@@ -198,16 +199,26 @@ public final class Main extends Activity {
     }
     void extra(){
         if(tab==2){
+            if(app.favorites.isEmpty()){show(1);return;}
+            app.play(new ArrayList<>(app.favorites),0);show(0);
+        }else if(tab==3){
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/*","application/lrc","application/x-lrc","text/lrc","text/plain","application/octet-stream","application/x-subrip"});
             startActivityForResult(i,10);
-        }else if(tab==3){
+        }else if(tab==4){
             app.jobs.values().removeIf(j->j.done);refresh();
         }else if(app.results.isEmpty())choose();
         else{
             if(selecting)for(Track t:rows)if(selected.contains(t.key()))app.enqueue(t);
             selecting=!selecting;selected.clear();refresh();
         }
+    }
+    void favoriteSelected(){
+        int added=0;
+        for(Track t:rows)if(selected.contains(t.key())&&!app.favorite(t)){app.addFavorite(t);added++;}
+        selecting=false;selected.clear();
+        app.say(added>0?"已收藏 "+added+" 首":"所选歌曲已在收藏夹");
+        refresh();
     }
     void search(){
         String q=query.getText().toString().trim();
@@ -264,7 +275,7 @@ public final class Main extends Activity {
             }).show();
     }
     void settings(){
-        Accounts.display(this,new AlertDialog.Builder(this).setTitle("音乐坞  2.1.1").setItems(new String[]{"搜索音源",app.high()?"音质  ·  无损优先":"音质  ·  标准",app.prefs.getBoolean("motion",true)?"液态球  ·  播放时流动":"液态球  ·  静态","账号与登录","关于本地存储"},(d,w)->{
+        Accounts.display(this,new AlertDialog.Builder(this).setTitle("音乐坞  2.1.4").setItems(new String[]{"搜索音源",app.high()?"音质  ·  无损优先":"音质  ·  标准",app.prefs.getBoolean("motion",true)?"液态球  ·  播放时流动":"液态球  ·  静态","账号与登录","关于本地存储"},(d,w)->{
             if(w==0)choose();
             if(w==1)app.prefs.edit().putBoolean("lossless",!app.high()).apply();
             if(w==2)app.prefs.edit().putBoolean("motion",!app.prefs.getBoolean("motion",true)).apply();
@@ -286,7 +297,7 @@ public final class Main extends Activity {
         save.set(saved?"check":"download",saved?"已下载":"下载",gold);
         updateTime();
         if(tab==0)return;
-        rows.clear();
+        rows.clear();favAll.setVisibility(GONE);
         if(tab==1){
             for(Track item:app.results)if(sourceFilter<0||item.source==sourceFilter)rows.add(item);
             summary.setOnClickListener(v->resultSource());
@@ -295,7 +306,13 @@ public final class Main extends Activity {
             String detail=pending>0?"  ·  "+pending+" 个源搜索中":errors>0?"  ·  "+errors+" 个源未响应":"";
             summary.setText(selecting?"已选 "+selected.size()+" 首":term.isEmpty()&&rows.isEmpty()?"搜索后点歌曲试听":(sourceFilter<0?"全部":Sources.names[sourceFilter])+" ▾  "+rows.size()+" 首"+detail);
             extras.setText(rows.isEmpty()?"音源设置":selecting?selected.isEmpty()?"取消":"下载所选":"多选");
+            if(selecting&&!selected.isEmpty())favAll.setVisibility(VISIBLE);
         }else if(tab==2){
+            summary.setOnClickListener(null);summary.setContentDescription(null);
+            rows.addAll(app.favorites);
+            summary.setText(rows.isEmpty()?"搜索歌曲后点 ☆ 收藏":rows.size()+" 首  ·  点星标可取消收藏");
+            extras.setText(rows.isEmpty()?"去搜索":"播放全部");
+        }else if(tab==3){
             summary.setOnClickListener(null);summary.setContentDescription(null);
             String f=libraryQuery.getText().toString().trim().toLowerCase(Locale.ROOT);
             for(Track song:app.library)if((song.title+" "+song.artist).toLowerCase(Locale.ROOT).contains(f))rows.add(song);
@@ -340,7 +357,7 @@ public final class Main extends Activity {
     void download(Track t){
         if(app.files.containsKey(t.key())){options(t);return;}
         Dock.Job j=app.jobs.get(t.key());
-        if(j!=null&&!j.done){show(3);return;}
+        if(j!=null&&!j.done){show(4);return;}
         app.enqueue(t);refresh();app.say("已加入下载队列");
     }
     void options(Track t){
@@ -368,7 +385,7 @@ public final class Main extends Activity {
             ArrayList<Uri> items=new ArrayList<>();
             if(data.getClipData()!=null)for(int i=0;i<data.getClipData().getItemCount();i++)items.add(data.getClipData().getItemAt(i).getUri());
             else if(data.getData()!=null)items.add(data.getData());
-            app.importFiles(items);show(3);
+            app.importFiles(items);show(4);
         }else if(request==11&&exportPath!=null){
             File src=new File(exportPath);
             app.workers.execute(()->{
@@ -389,7 +406,8 @@ public final class Main extends Activity {
                 pic.setBackground(shape(panel,line,11));pic.setClipToOutline(true);pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 LinearLayout names=add(row,stack(true),0,54,1);pad(names,12,0);
                 add(names,text("",16,white,true),-1,27,0);add(names,text("",12,muted,false),-1,23,0);
-                add(row,new Icons(Main.this,"download","下载",gold,21),46,46,0);
+                add(row,new Icons(Main.this,"star","收藏",gold,21),42,46,0);
+                add(row,new Icons(Main.this,"download","下载",gold,21),42,46,0);
             }
             Track t=getItem(i);String key=t.key();boolean saved=app.files.containsKey(key);
             Dock.Job j=app.jobs.get(key);
@@ -400,22 +418,26 @@ public final class Main extends Activity {
             TextView top=(TextView)names.getChildAt(0),bottom=(TextView)names.getChildAt(1);
             top.setText(t.title);top.setTextColor(key.equals(app.current.key())||selecting&&selected.contains(key)?gold:white);
             String info=t.label()+(t.quality.isEmpty()?"":"  ·  "+t.quality)+"  ·  "+t.artist;
-            bottom.setText(tab==3&&j!=null?j.status+"  ·  "+t.artist:info);
-            Icons a=(Icons)row.getChildAt(2);
+            bottom.setText(tab==4&&j!=null?j.status+"  ·  "+t.artist:info);
+            Icons star=(Icons)row.getChildAt(2);
+            boolean fav=app.favorite(t);
+            star.set(fav?"starFill":"star",fav?"取消收藏":"收藏",fav?gold:muted);
+            star.setOnClickListener(v->app.toggleFavorite(t));
+            Icons a=(Icons)row.getChildAt(3);
             if(selecting)a.set(selected.contains(key)?"check":"more","选择",gold);
             else if(saved)a.set(tab==1?"check":"more","导出或删除",ice);
             else if(j!=null&&!j.done)a.set("stop","取消下载",gold);
-            else a.set("download",tab==3?"重试":"下载",gold);
+            else a.set("download",tab==4?"重试":"下载",gold);
             a.setOnClickListener(v->{
                 if(selecting){if(!selected.add(key))selected.remove(key);refresh();}
                 else if(saved)options(t);
                 else if(j!=null&&!j.done){j.cancelDownload();j.status="正在取消";refresh();}
-                else if(tab==3&&j!=null&&j.t.source==10){app.jobs.remove(key);show(2);extra();}
+                else if(tab==4&&j!=null&&j.t.source==10){app.jobs.remove(key);show(3);extra();}
                 else download(t);
             });
             row.setOnClickListener(v->{
-                if(selecting||tab==3&&!saved){a.performClick();return;}
-                if(tab==3)app.play(Collections.singletonList(t),0);else app.play(rows,i);
+                if(selecting||tab==4&&!saved){a.performClick();return;}
+                if(tab==4)app.play(Collections.singletonList(t),0);else app.play(rows,i);
                 show(0);
             });
             return row;
