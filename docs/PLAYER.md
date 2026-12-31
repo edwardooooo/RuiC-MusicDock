@@ -1,4 +1,4 @@
-# 音乐坞 2.1 桌面版
+# 小雅音乐坞 2.1 桌面版
 
 macOS、Windows 和 Linux 均可从[发布页](https://github.com/HRuiCcc/RuiC-MusicDock/releases/tag/v2.1.1)直接下载安装包；Apple 芯片 Mac 也可按 [Rust 桌面版说明](../native/README.md) 构建。
 
