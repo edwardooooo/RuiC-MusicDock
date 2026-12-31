@@ -267,6 +267,52 @@ mod tests {
         Ok(())
     }
     #[test]
+    fn favorites_persist_beyond_search_cache() -> Result<()> {
+        let tmp = Scratch::new();
+        let path = tmp.0.join("library.db");
+        let mut db = db::Db::at(&path, tmp.0.clone())?;
+        db.remember(vec![
+            sources::Track(
+                json!({"uid":"f:1","source":"kuwo","title":"第一首"}),
+                json!({"url":"private://1"}),
+            ),
+            sources::Track(
+                json!({"uid":"f:2","source":"kuwo","title":"第二首"}),
+                json!({"url":"private://2"}),
+            ),
+        ])?;
+        let out = db.add_favorites(&[
+            "f:1".into(),
+            "f:2".into(),
+            "f:missing".into(),
+            "f:2".into(),
+        ])?;
+        assert_eq!(out["added"], 2);
+        assert_eq!(out["existing"], 1);
+        assert_eq!(out["missing"], json!(["f:missing"]));
+        let listed = db.favorites()?;
+        assert_eq!(listed["count"], 2);
+        assert!(listed["items"][0].get("url").is_none());
+        assert!(listed["items"][0]["favorited_at"].is_string());
+        // 已经收藏过的歌再次收藏应当幂等；不存在于缓存也不在收藏夹的 uid 才报错。
+        db.add_favorites(&["f:1".into()])?;
+        assert!(db.add_favorites(&["f:missing".into()]).is_err());
+        drop(db);
+        // 重新打开数据库：临时搜索缓存已清空，收藏的曲目仍能取回完整数据。
+        let db = db::Db::at(&path, tmp.0.clone())?;
+        assert!(db.track("f:missing").is_err());
+        assert_eq!(db.track("f:1")?.1["url"], "private://1");
+        assert_eq!(db.favorites()?["count"], 2);
+        assert_eq!(db.remove_favorite("f:1")?["removed"], 1);
+        assert_eq!(db.remove_favorite("f:1")?["removed"], 0);
+        assert_eq!(db.favorites()?["count"], 1);
+        drop(db);
+        let db = db::Db::at(&path, tmp.0.clone())?;
+        assert!(db.track("f:1").is_err());
+        assert_eq!(db.track("f:2")?.1["url"], "private://2");
+        Ok(())
+    }
+    #[test]
     fn audio_metadata() -> Result<()> {
         let tags = media::tags(&sample())?;
         assert_eq!(tags["title"], "潮汐来信");
