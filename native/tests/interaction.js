@@ -29,7 +29,7 @@ window.addEventListener("unhandledrejection",e=>log("reject",String(e.reason)));
  await wait(400);log("seek",a.currentTime,state.lyrics.lines.length);a.pause();
  switchView("library");await wait(550);
  const rows=byId("libraryList"), filter=byId("libraryFilter");
- const data=Array.from({length:500},(_,i)=>({id:i+1,source:"netease",uid:"netease:"+i,source_id:String(i),title:"海边的夜晚 "+(i+1),album:i%3?"秋天":"冬天",artists:["音乐坞"],artist_text:"音乐坞",created_at:"2026-12-01T18:36:54",size:43005712,exists:true,quality:"flac",max_quality:"flac",max_quality_label:"无损",duration:180,cover_url:""}));
+ const data=Array.from({length:500},(_,i)=>({id:i+1,source:"netease",uid:"netease:"+i,source_id:String(i),title:"海边的夜晚 "+(i+1),album:i%3?"秋天":"冬天",artists:["小雅音乐坞"],artist_text:"小雅音乐坞",created_at:"2026-12-01T18:36:54",size:43005712,exists:true,quality:"flac",max_quality:"flac",max_quality_label:"无损",duration:180,cover_url:""}));
  state.library=data;let t=performance.now();renderLibrary();
  log("mount",performance.now()-t,rows.offsetHeight,rows.querySelectorAll(".lib-row").length);
  const script=[],layout=[],delay=[],heights=[];
