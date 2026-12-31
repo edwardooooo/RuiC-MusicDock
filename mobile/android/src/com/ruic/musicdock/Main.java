@@ -90,9 +90,8 @@ public final class Main extends Activity {
         LinearLayout header=add(root,stack(false),-1,62,0);pad(header,17,0);
         ImageView logo=add(header,new ImageView(this),34,34,0);
         logo.setImageResource(R.drawable.ic_brand);
-        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        logo.setBackground(shape(0xff10141d,0xffeaf3ff,17));
-        pad(logo,1,1);logo.setClipToOutline(true);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setBackground(null);
         logo.setContentDescription("小雅音乐坞");logo.setOnClickListener(v->show(0));
         brandLogo=logo;
         logoSpin=ObjectAnimator.ofFloat(logo,View.ROTATION,0f,360f);
@@ -288,7 +287,7 @@ public final class Main extends Activity {
             }).show();
     }
     void settings(){
-        Accounts.display(this,new AlertDialog.Builder(this).setTitle("小雅音乐坞  2.1.5").setItems(new String[]{"搜索音源",app.high()?"音质  ·  无损优先":"音质  ·  标准",app.prefs.getBoolean("motion",true)?"液态球  ·  播放时流动":"液态球  ·  静态","账号与登录","关于本地存储"},(d,w)->{
+        Accounts.display(this,new AlertDialog.Builder(this).setTitle("小雅音乐坞  2.1.6").setItems(new String[]{"搜索音源",app.high()?"音质  ·  无损优先":"音质  ·  标准",app.prefs.getBoolean("motion",true)?"液态球  ·  播放时流动":"液态球  ·  静态","账号与登录","关于本地存储"},(d,w)->{
             if(w==0)choose();
             if(w==1)app.prefs.edit().putBoolean("lossless",!app.high()).apply();
             if(w==2)app.prefs.edit().putBoolean("motion",!app.prefs.getBoolean("motion",true)).apply();
