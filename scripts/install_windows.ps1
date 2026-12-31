@@ -1,4 +1,4 @@
-﻿$utf8 = New-Object System.Text.UTF8Encoding($false)
+$utf8 = New-Object System.Text.UTF8Encoding($false)
 [Console]::InputEncoding = $utf8
 [Console]::OutputEncoding = $utf8
 $OutputEncoding = $utf8
@@ -24,7 +24,7 @@ $Settings = New-ScheduledTaskSettingsSet `
   -StartWhenAvailable -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)
 
 Register-ScheduledTask -TaskName "MusicDock" -Action $Action -Trigger $Trigger `
-  -Settings $Settings -Description "MusicDock 本地音乐坞" -Force | Out-Null
+  -Settings $Settings -Description "MusicDock 本地小雅音乐坞" -Force | Out-Null
 Start-ScheduledTask -TaskName "MusicDock"
 
 for ($i = 0; $i -lt 15; $i++) {
