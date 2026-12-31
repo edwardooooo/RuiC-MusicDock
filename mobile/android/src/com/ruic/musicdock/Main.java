@@ -287,7 +287,7 @@ public final class Main extends Activity {
             }).show();
     }
     void settings(){
-        Accounts.display(this,new AlertDialog.Builder(this).setTitle("小雅音乐坞  2.1.6").setItems(new String[]{"搜索音源",app.high()?"音质  ·  无损优先":"音质  ·  标准",app.prefs.getBoolean("motion",true)?"液态球  ·  播放时流动":"液态球  ·  静态","账号与登录","关于本地存储"},(d,w)->{
+        Accounts.display(this,new AlertDialog.Builder(this).setTitle("小雅音乐坞  2.1.7").setItems(new String[]{"搜索音源",app.high()?"音质  ·  无损优先":"音质  ·  标准",app.prefs.getBoolean("motion",true)?"液态球  ·  播放时流动":"液态球  ·  静态","账号与登录","关于本地存储"},(d,w)->{
             if(w==0)choose();
             if(w==1)app.prefs.edit().putBoolean("lossless",!app.high()).apply();
             if(w==2)app.prefs.edit().putBoolean("motion",!app.prefs.getBoolean("motion",true)).apply();
