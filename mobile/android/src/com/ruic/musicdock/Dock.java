@@ -24,6 +24,7 @@ public final class Dock extends Application {
     final Handler ui=new Handler(Looper.getMainLooper());
     final ExecutorService workers=pool(3), saves=pool(2), covers=pool(2);
     final List<Track> library=new ArrayList<>(), results=new ArrayList<>();
+    final List<Track> favorites=new ArrayList<>();
     final Map<String,Job> jobs=new LinkedHashMap<>();
     final Map<String,File> files=new ConcurrentHashMap<>();
     final LruCache<String,Bitmap> images=new LruCache<String,Bitmap>(4<<20){
@@ -45,6 +46,7 @@ public final class Dock extends Application {
     @Override public void onCreate(){
         super.onCreate();
         prefs=getSharedPreferences("dock",0);
+        favorites.addAll(Favorites.decode(prefs.getString("favorites","")));
         File[] partial=getFilesDir().listFiles((dir,name)->name.endsWith(".part"));
         workers.execute(()->{
             if(partial!=null)for(File f:partial)f.delete();
@@ -64,6 +66,23 @@ public final class Dock extends Application {
     }
     void changed(){if(listener!=null)listener.run();}
     void say(String s){ui.post(()->Toast.makeText(this,s,Toast.LENGTH_SHORT).show());}
+    boolean favorite(Track t){
+        for(Track item:favorites)if(item.key().equals(t.key()))return true;
+        return false;
+    }
+    void persistFavorites(){prefs.edit().putString("favorites",Favorites.encode(favorites)).apply();}
+    void addFavorite(Track t){
+        if(favorite(t))return;
+        favorites.add(0,t);persistFavorites();
+    }
+    void toggleFavorite(Track t){
+        boolean added=!favorite(t);
+        if(added)favorites.add(0,t);
+        else favorites.removeIf(item->item.key().equals(t.key()));
+        persistFavorites();
+        say(added?"已收藏，可在收藏夹找到":"已取消收藏");
+        changed();
+    }
     File part(Track t,String ext){return new File(getFilesDir(),t.key()+ext);}
     static String text(File f)throws Exception{return new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8);}
     static String small(InputStream stream)throws Exception{
