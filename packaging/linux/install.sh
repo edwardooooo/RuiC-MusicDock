@@ -5,7 +5,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 INSTALL_DIR="$DATA_HOME/musicdock"
 DESKTOP_DIR="$DATA_HOME/applications"
-ICON_DIR="$DATA_HOME/icons/hicolor/256x256/apps"
+ICON_DIR="$DATA_HOME/icons/hicolor/512x512/apps"
 
 if [ ! -d "$HERE/MusicDock" ]; then
   echo "未找到 MusicDock 目录，请在解压后的安装包目录中运行本脚本。" >&2
