@@ -45,7 +45,7 @@ final class Authorization: ObservableObject {
 
     func status(_ site: MusicSite) -> String? {
         guard let r = site.registration, let grant: MusicSite.Grant = Vault.read("grant."+site.id) else { return nil }
-        return grant.expires > Date() && grant.client == r.clientID ? "已授权音乐坞" : "授权已过期，请重新授权"
+        return grant.expires > Date() && grant.client == r.clientID ? "已授权小雅音乐坞" : "授权已过期，请重新授权"
     }
     func remove(_ site: MusicSite) {
         running[site.id] = nil
