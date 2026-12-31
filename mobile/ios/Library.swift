@@ -50,6 +50,15 @@ enum Library {
         guard !t.file.isEmpty else { return }
         for u in [file(t), file(t,"json"), file(t,"jpg"), file(t,"lrc")] { try? fm.removeItem(at:u) }
     }
+    static var favoritesFile: URL { root.appendingPathComponent("favorites.store") }
+    static func loadFavorites() -> [Track] {
+        guard let data = try? Data(contentsOf:favoritesFile) else { return [] }
+        return FavoritesStore.decode(data)
+    }
+    static func saveFavorites(_ tracks: [Track]) {
+        try? fm.createDirectory(at:root,withIntermediateDirectories:true)
+        try? FavoritesStore.encode(tracks).write(to:favoritesFile,options:.atomic)
+    }
     static func lyrics(_ t: Track) async -> String {
         if !t.file.isEmpty { return (try? String(contentsOf:file(t,"lrc"), encoding:.utf8)) ?? "" }
         return (try? await API.lyrics(t)) ?? ""
