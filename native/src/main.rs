@@ -150,7 +150,7 @@ fn serve(state: Arc<server::State>, server: Arc<tiny_http::Server>) {
 }
 fn main() {
     if let Err(e) = start() {
-        report_error(&format!("音乐坞启动失败：{e}"));
+        report_error(&format!("小雅音乐坞启动失败：{e}"));
         std::process::exit(1)
     }
 }
@@ -162,7 +162,7 @@ fn report_error(message: &str) {
         fn MessageBoxW(hwnd: *mut c_void, text: *const u16, title: *const u16, flags: u32) -> i32;
     }
     let text: Vec<u16> = message.encode_utf16().chain(std::iter::once(0)).collect();
-    let title: Vec<u16> = "音乐坞".encode_utf16().chain(std::iter::once(0)).collect();
+    let title: Vec<u16> = "小雅音乐坞".encode_utf16().chain(std::iter::once(0)).collect();
     unsafe {
         MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), 0x10);
     }
@@ -347,7 +347,7 @@ mod tests {
                 }
             }
         });
-        let row = json!({"uid":"wikimedia:1","source":"wikimedia","source_id":"1","title":"晚风","artist_text":"音乐坞","artists":["音乐坞"],"album":"海边","max_quality":"128k","duration":60,"cover_url":format!("{base}/art")});
+        let row = json!({"uid":"wikimedia:1","source":"wikimedia","source_id":"1","title":"晚风","artist_text":"小雅音乐坞","artists":["小雅音乐坞"],"album":"海边","max_quality":"128k","duration":60,"cover_url":format!("{base}/art")});
         db.lock()
             .unwrap()
             .save_lyrics("wikimedia:1", &json!({"lrc":"[00:01]晚风"}));
