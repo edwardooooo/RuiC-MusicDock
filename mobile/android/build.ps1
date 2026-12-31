@@ -21,11 +21,13 @@ function Invoke-DockBuildStep([string]$command, [string[]]$arguments) {
 }
 Push-Location $PSScriptRoot
 try {
-  # 仓库用 base64 文本分发图标，构建前还原成 res\drawable\ic_launcher.png
-  $iconB64=Join-Path $PSScriptRoot 'icon\ic_launcher.png.b64'
-  if (Test-Path -LiteralPath $iconB64) {
-    $iconOut=Join-Path $PSScriptRoot 'res\drawable\ic_launcher.png'
-    [IO.File]::WriteAllBytes($iconOut,[Convert]::FromBase64String((Get-Content -LiteralPath $iconB64 -Raw)))
+  # 仓库用 base64 文本分发图标，构建前还原成 res\drawable\*.png
+  foreach ($name in @('ic_launcher','ic_brand')) {
+    $iconB64=Join-Path $PSScriptRoot "icon\$name.png.b64"
+    if (Test-Path -LiteralPath $iconB64) {
+      $iconOut=Join-Path $PSScriptRoot "res\drawable\$name.png"
+      [IO.File]::WriteAllBytes($iconOut,[Convert]::FromBase64String((Get-Content -LiteralPath $iconB64 -Raw)))
+    }
   }
   $Version=([regex]::Match((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'AndroidManifest.xml') -Raw),'android:versionName="([^"]+)"')).Groups[1].Value
   if (!$Version) { throw 'Could not read android:versionName from AndroidManifest.xml' }
