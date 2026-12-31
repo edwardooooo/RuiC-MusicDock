@@ -108,7 +108,7 @@ static WKWebsiteDataStore *store(NSString *key) {
     }
 }
 - (void)show {
-    self.window=makeWindow([self.site[@"name"] stringByAppendingString:@" · 音乐坞"],1100,770,NO);
+    self.window=makeWindow([self.site[@"name"] stringByAppendingString:@" · 小雅音乐坞"],1100,770,NO);
     self.window.delegate=self;
     self.children=[NSMutableArray array];
     NSView *root=self.window.contentView;
@@ -122,7 +122,7 @@ static WKWebsiteDataStore *store(NSString *key) {
     bar.orientation=NSUserInterfaceLayoutOrientationHorizontal;
     bar.autoresizingMask=NSViewWidthSizable|NSViewMinYMargin;
     [root addSubview:bar];
-    NSArray *titles=@[@"后退",@"刷新",@"首页",@"重新扫码",@"导入当前歌单",@"回到音乐坞"];
+    NSArray *titles=@[@"后退",@"刷新",@"首页",@"重新扫码",@"导入当前歌单",@"回到小雅音乐坞"];
     for(NSInteger i=0;i<6;i++){
         NSButton *b=[NSButton buttonWithTitle:titles[i] target:self action:@selector(action:)];
         b.tag=i;
@@ -187,7 +187,7 @@ static WKWebsiteDataStore *store(NSString *key) {
 @implementation Player
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
     self.accounts=[NSMutableDictionary dictionary];
-    self.window=makeWindow(@"音乐坞",1280,820,YES);
+    self.window=makeWindow(@"小雅音乐坞",1280,820,YES);
     self.window.delegate=self;
     WKWebViewConfiguration *config=[WKWebViewConfiguration new];
     config.mediaTypesRequiringUserActionForPlayback=WKAudiovisualMediaTypeNone;
@@ -283,9 +283,9 @@ static WKWebsiteDataStore *store(NSString *key) {
 
 static void menu(void) {
     NSMenu *bar=[NSMenu new];
-    NSMenu *app=[[NSMenu alloc] initWithTitle:@"音乐坞"];
-    [app addItemWithTitle:@"隐藏音乐坞" action:@selector(hide:) keyEquivalent:@"h"];
-    [app addItemWithTitle:@"退出音乐坞" action:@selector(terminate:) keyEquivalent:@"q"];
+    NSMenu *app=[[NSMenu alloc] initWithTitle:@"小雅音乐坞"];
+    [app addItemWithTitle:@"隐藏小雅音乐坞" action:@selector(hide:) keyEquivalent:@"h"];
+    [app addItemWithTitle:@"退出小雅音乐坞" action:@selector(terminate:) keyEquivalent:@"q"];
     NSMenu *edit=[[NSMenu alloc] initWithTitle:@"编辑"];
     [edit addItemWithTitle:@"撤销" action:@selector(undo:) keyEquivalent:@"z"];
     [edit addItemWithTitle:@"剪切" action:@selector(cut:) keyEquivalent:@"x"];
