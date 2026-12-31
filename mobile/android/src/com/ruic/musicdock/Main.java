@@ -1,6 +1,7 @@
 package com.ruic.musicdock;
 
 import android.app.*;
+import android.animation.*;
 import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.*;
@@ -8,6 +9,7 @@ import android.net.Uri;
 import android.os.*;
 import android.text.*;
 import android.view.*;
+import android.view.animation.LinearInterpolator;
 import android.view.inputmethod.*;
 import android.widget.*;
 import java.io.*;
@@ -22,6 +24,8 @@ public final class Main extends Activity {
     TextView title,artist,elapsed,length,summary,localTitle,miniTitle,filter,extras,quality,favAll;
     TextView[] lyric=new TextView[3],labels=new TextView[4];
     Icons play,save,miniPlay,mode;
+    ImageView brandLogo;
+    ObjectAnimator logoSpin;
     SeekBar seek;
     ListView list;
     EditText query,libraryQuery;
@@ -84,10 +88,19 @@ public final class Main extends Activity {
             });
         }
         LinearLayout header=add(root,stack(false),-1,62,0);pad(header,17,0);
-        Icons logo=add(header,icon("pulse","音乐坞",bg,21,()->show(0)),34,34,0);
-        logo.setBackground(glass(0xffebf5ff,0xffffc785,20));space(header,10,0);
+        ImageView logo=add(header,new ImageView(this),34,34,0);
+        logo.setImageResource(R.drawable.ic_brand);
+        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        logo.setBackground(shape(0xff10141d,0xffeaf3ff,17));
+        pad(logo,1,1);logo.setClipToOutline(true);
+        logo.setContentDescription("小雅音乐坞");logo.setOnClickListener(v->show(0));
+        brandLogo=logo;
+        logoSpin=ObjectAnimator.ofFloat(logo,View.ROTATION,0f,360f);
+        logoSpin.setDuration(9000);logoSpin.setInterpolator(new LinearInterpolator());
+        logoSpin.setRepeatCount(ValueAnimator.INFINITE);
+        space(header,10,0);
         LinearLayout brand=add(header,stack(true),0,-2,1);
-        TextView mark=add(brand,text("音乐坞",17,white,true),-1,-2,0);mark.setLetterSpacing(.09f);
+        TextView mark=add(brand,text("小雅音乐坞",17,white,true),-1,-2,0);mark.setLetterSpacing(.09f);
         TextView english=add(brand,text("MUSICDOCK",9,muted,false),-1,-2,0);english.setLetterSpacing(.18f);
         LinearLayout tools=add(header,stack(false),-2,42,0);tools.setBackground(glass(0xff2a2a32,0xff141720,25));
         add(tools,icon("controls","设置",white,21,this::settings),48,42,0);
@@ -275,7 +288,7 @@ public final class Main extends Activity {
             }).show();
     }
     void settings(){
-        Accounts.display(this,new AlertDialog.Builder(this).setTitle("音乐坞  2.1.4").setItems(new String[]{"搜索音源",app.high()?"音质  ·  无损优先":"音质  ·  标准",app.prefs.getBoolean("motion",true)?"液态球  ·  播放时流动":"液态球  ·  静态","账号与登录","关于本地存储"},(d,w)->{
+        Accounts.display(this,new AlertDialog.Builder(this).setTitle("小雅音乐坞  2.1.5").setItems(new String[]{"搜索音源",app.high()?"音质  ·  无损优先":"音质  ·  标准",app.prefs.getBoolean("motion",true)?"液态球  ·  播放时流动":"液态球  ·  静态","账号与登录","关于本地存储"},(d,w)->{
             if(w==0)choose();
             if(w==1)app.prefs.edit().putBoolean("lossless",!app.high()).apply();
             if(w==2)app.prefs.edit().putBoolean("motion",!app.prefs.getBoolean("motion",true)).apply();
@@ -285,8 +298,16 @@ public final class Main extends Activity {
         }).create());
     }
 
+    void spinLogo(boolean on){
+        if(logoSpin==null)return;
+        if(on){
+            if(!logoSpin.isStarted())logoSpin.start();
+            else if(logoSpin.isPaused())logoSpin.resume();
+        }else if(logoSpin.isStarted()&&!logoSpin.isPaused())logoSpin.pause();
+    }
     void refresh(){schedule();
         Player p=app.player;boolean playing=p!=null&&p.playing;
+        spinLogo(playing&&visible);
         Track t=app.current;boolean saved=app.files.containsKey(t.key());
         orb.show(tab==0?app.image(t):null,visible&&tab==0&&playing&&app.prefs.getBoolean("motion",true));
         title.setText(t.title);artist.setText(t.artist+"  ·  "+(saved?"已下载":t.source==11?"听海手记":Sources.names[t.source]));
@@ -447,7 +468,7 @@ public final class Main extends Activity {
     void schedule(){app.ui.removeCallbacks(timer);if(visible&&tab==0&&app.player!=null&&app.player.playing)app.ui.postDelayed(timer,350);}
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putInt("tab",tab);out.putString("export",exportPath);}
     @Override protected void onResume(){super.onResume();visible=true;orb.onResume();app.listener=listener;refresh();}
-    @Override protected void onPause(){visible=false;app.ui.removeCallbacks(timer);if(app.listener==listener)app.listener=null;orb.show(null,false);orb.onPause();super.onPause();}
-    @Override protected void onDestroy(){gen++;searches.shutdownNow();super.onDestroy();}
+    @Override protected void onPause(){visible=false;spinLogo(false);app.ui.removeCallbacks(timer);if(app.listener==listener)app.listener=null;orb.show(null,false);orb.onPause();super.onPause();}
+    @Override protected void onDestroy(){gen++;searches.shutdownNow();if(logoSpin!=null)logoSpin.cancel();super.onDestroy();}
     @Override public void onBackPressed(){if(selecting){selecting=false;selected.clear();refresh();}else if(tab!=0)show(0);else moveTaskToBack(true);}
 }
