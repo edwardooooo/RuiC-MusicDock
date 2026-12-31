@@ -73,12 +73,12 @@ if command -v dpkg-deb >/dev/null 2>&1; then
   mkdir -p "$DEB_ROOT/DEBIAN" \
     "$DEB_ROOT/usr/lib/musicdock" \
     "$DEB_ROOT/usr/share/applications" \
-    "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps"
+    "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps"
   cp -R "$DIST/." "$DEB_ROOT/usr/lib/musicdock/"
   chmod +x "$DEB_ROOT/usr/lib/musicdock/MusicDock"
-  cp "$ROOT/packaging/musicdock.png" "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/musicdock.png"
+  cp "$ROOT/packaging/musicdock.png" "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps/musicdock.png"
   sed -e "s|@APP_DIR@|/usr/lib/musicdock|g" \
-    -e "s|@ICON_PATH@|/usr/share/icons/hicolor/256x256/apps/musicdock.png|g" \
+    -e "s|@ICON_PATH@|/usr/share/icons/hicolor/512x512/apps/musicdock.png|g" \
     "$ROOT/packaging/linux/musicdock.desktop" > "$DEB_ROOT/usr/share/applications/musicdock.desktop"
   cat > "$DEB_ROOT/DEBIAN/control" <<EOF
 Package: musicdock
