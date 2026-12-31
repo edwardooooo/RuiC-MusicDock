@@ -310,6 +310,7 @@ html.webgl :is(.grain, .vignette), .webgl .has-texture #orbCover { display:none;
 
 /* 背景模糊限制在当前视口，长列表滚动时不生成几万像素高的离屏纹理。 */
 .song-window > .lib-row { height:69px; }
+.song-window > .fav-row { height:69px; }
 .song-window > .track-row { height:69px; }
 .song-window { overflow-anchor:none; }
 .long-list:is(.results,.library-list) {
@@ -333,3 +334,15 @@ html.webgl :is(.grain, .vignette), .webgl .has-texture #orbCover { display:none;
   overflow: hidden;
 }
 .brand-mark span { display: none !important; }
+
+/* 四个导航标签在窄屏上的间距收紧，避免顶栏溢出。 */
+@media (max-width: 700px) {
+  .topbar .tabs .tab { padding: 0 7px; font-size: 12.5px; gap: 4px; }
+  .tab-badge { min-width: 16px; height: 16px; padding: 0 4px; margin-left: 0; font-size: 9px; }
+}
+@media (max-width: 390px) {
+  .topbar { padding: 0 8px; gap: 3px; }
+  .topbar .tabs .tab { padding: 0 6px; font-size: 12px; }
+  .topbar .top-actions .icon-btn { width: 29px; }
+  .tab-badge { display: none; }
+}
