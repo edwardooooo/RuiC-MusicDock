@@ -123,14 +123,14 @@ struct Home: View {
                 panelBody(page).navigationTitle(page.rawValue).navigationBarTitleDisplayMode(.inline)
                     .toolbar { ToolbarItem(placement:.confirmationAction) { Button("完成") { panel = nil } } }
             }.presentationDetents([.medium,.large]).preferredColorScheme(.dark)
-                .alert("音乐坞",isPresented:Binding(get:{auth.message != nil},set:{ if !$0 { auth.message = nil } })) {
+                .alert("小雅音乐坞",isPresented:Binding(get:{auth.message != nil},set:{ if !$0 { auth.message = nil } })) {
                     Button("知道了",role:.cancel) {}
                 } message: { Text(auth.message ?? "") }
         }
         .onChange(of:auth.message) { value in
             if panel == nil, let value { p.message = value; auth.message = nil }
         }
-        .alert("音乐坞",isPresented:Binding(get:{p.message != nil},set:{ if !$0 { p.message = nil } })) {
+        .alert("小雅音乐坞",isPresented:Binding(get:{p.message != nil},set:{ if !$0 { p.message = nil } })) {
             Button("知道了",role:.cancel) {}
         } message: { Text(p.message ?? "") }
         .fileImporter(isPresented:$picking,allowedContentTypes:[.audio,UTType(filenameExtension:"lrc") ?? .plainText],allowsMultipleSelection:true) { result in
@@ -140,12 +140,19 @@ struct Home: View {
             }
         }
     }
+    private var spinning: Bool { p.playing && phase == .active }
     private var header: some View {
         HStack(spacing:10) {
-            Image(systemName:"waveform").font(.headline.bold()).foregroundColor(.ink)
-                .frame(width:34,height:34).background(LinearGradient(colors:[.white,.gold],startPoint:.topLeading,endPoint:.bottomTrailing),in:Circle())
+            Image("Brand")
+                .resizable().scaledToFill()
+                .frame(width:34,height:34)
+                .clipShape(Circle())
+                .overlay(Circle().stroke(LinearGradient(colors:[.white,.gold],startPoint:.topLeading,endPoint:.bottomTrailing),lineWidth:1))
+                .shadow(color:.gold.opacity(0.25),radius:5)
+                .rotationEffect(.degrees(spinning ? 360 : 0))
+                .animation(spinning ? .linear(duration:9).repeatForever(autoreverses:false) : .default,value:spinning)
             VStack(alignment:.leading,spacing:2) {
-                Text("音乐坞").font(.headline).tracking(2)
+                Text("小雅音乐坞").font(.headline).tracking(2)
                 Text("MUSICDOCK").font(.system(size:9,weight:.medium)).tracking(1.3).foregroundColor(.secondary)
             }
             Spacer()
@@ -349,7 +356,7 @@ struct Home: View {
                 Toggle("无损优先",isOn:$high)
                 Button("搜索音源") { panel = .sources }
                 NavigationLink { Accounts() } label: { Label("账号与登录",systemImage:"person.crop.circle") }
-                Text("音乐坞 2.1.4\n示例曲目首次播放从项目仓库读取。导入和下载的歌曲仅保存在应用内，卸载前请先导出。仅保存有权下载的内容。5sing 使用 HTTP，可在音源设置关闭。").font(.footnote).foregroundColor(.secondary)
+                Text("小雅音乐坞 2.1.5\n示例曲目首次播放从项目仓库读取。导入和下载的歌曲仅保存在应用内，卸载前请先导出。仅保存有权下载的内容。5sing 使用 HTTP，可在音源设置关闭。").font(.footnote).foregroundColor(.secondary)
             }
         case .sources:
             List(0..<9,id:\.self) { i in
