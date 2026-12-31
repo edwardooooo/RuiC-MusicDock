@@ -7,6 +7,11 @@ if [ -f brand/AppIcon.jpg.b64 ]; then
   openssl base64 -d -A -in brand/AppIcon.jpg.b64 -out build/AppIcon-src.jpg
   sips -s format png build/AppIcon-src.jpg --out Assets.xcassets/AppIcon.appiconset/MusicDock.png >/dev/null
 fi
+# 顶栏高清品牌图同样以 base64 PNG 分发，避免在仓库里提交二进制文件。
+if [ -f brand/Brand.png.b64 ]; then
+  mkdir -p Assets.xcassets/Brand.imageset
+  openssl base64 -d -A -in brand/Brand.png.b64 -out Assets.xcassets/Brand.imageset/Brand.png
+fi
 VERSION="$(sed -n 's/.*MARKETING_VERSION = \([^;]*\);.*/\1/p' MusicDock.xcodeproj/project.pbxproj | head -n 1)"
 VERSION="${VERSION:-0.0.0}"
 
