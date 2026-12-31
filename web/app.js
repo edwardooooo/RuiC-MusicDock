@@ -40,6 +40,8 @@ const state = {
   },
   queue: { active: [], recent: [] },
   library: [],
+  favorites: [],
+  favoriteIds: new Set(),
   settings: null,
   playing: null,
   searchSource: null,
@@ -203,7 +205,7 @@ async function init() {
   initAmbient();
   initPlayer();
   initAccounts();
-  await Promise.all([loadSources(), loadSettings()]);
+  await Promise.all([loadSources(), loadSettings(), loadFavorites()]);
   connectEvents();
   routeFromHash();
   refreshLibraryStats();
@@ -256,9 +258,26 @@ function bindGlobalEvents() {
       const row = action.closest("[data-uid]");
       const track = state.results.get(row?.dataset.uid);
       if (!track) return;
+      if (action.dataset.act === "favorite") toggleFavorite(track);
       if (action.dataset.act === "preview") playTrack(track);
       if (action.dataset.act === "download") enqueueTracks([track]);
     }
+  });
+
+  $("#favoriteSelected").addEventListener("click", favoriteSelected);
+  $("#favoritesList").addEventListener("click", (event) => {
+    const action = event.target.closest("[data-fav]");
+    const row = event.target.closest("[data-uid]");
+    if (!action || !row) return;
+    const track = state.favorites.find((item) => item.uid === row.dataset.uid);
+    if (!track) return;
+    if (action.dataset.fav === "remove") toggleFavorite(track, false);
+    else if (action.dataset.fav === "download") enqueueTracks([track]);
+    else playFavorite(track);
+  });
+  $("#favoritesPlayAll").addEventListener("click", () => {
+    if (!state.favorites.length) return;
+    startList(favoriteTracks(), 0);
   });
 
   $("#results").addEventListener("change", (event) => {
@@ -705,6 +724,7 @@ const resultsWindow = new SongRows("#results", 69, trackRow, (row, track) => {
   row.classList.toggle("is-playing", state.playing?.uid === track.uid);
   const box = row.querySelector(".row-check");
   if (box.checked !== checked) box.checked = checked;
+  syncFavoriteButton(row.querySelector('[data-act="favorite"]'), track);
 });
 
 function syncSelectAll() {
@@ -826,6 +846,7 @@ function trackRow(track, index = 0) {
     el(
       "div",
       { class: "row-actions" },
+      favoriteButton(track),
       el(
         "button",
         {
@@ -1358,6 +1379,252 @@ async function handleLibraryAction(event) {
   }
 }
 
+/* ---------- 收藏夹 ---------- */
+
+const favoritesWindow = new SongRows("#favoritesList", 69, favoriteRow, (row, track) => {
+  row.classList.toggle("is-playing", state.playing?.uid === track.uid);
+});
+
+function favoriteTracks() {
+  return state.favorites.map((track) => ({ ...track, kind: "preview" }));
+}
+
+function playFavorite(track) {
+  const list = favoriteTracks();
+  const index = list.findIndex((item) => item.uid === track.uid);
+  if (index < 0) return;
+  startList(list, index);
+}
+
+async function loadFavorites(quiet = false) {
+  try {
+    const payload = await api("api/favorites");
+    state.favorites = Array.isArray(payload.items) ? payload.items : [];
+    state.favoriteIds = new Set(state.favorites.map((track) => track.uid));
+    updateFavoriteCount();
+    refreshFavoriteRowStates();
+    if (state.view === "favorites") renderFavorites();
+  } catch (error) {
+    if (!quiet) toast("收藏夹加载失败", error.message, "error");
+  }
+}
+
+function updateFavoriteCount() {
+  const badge = $("#favoriteCount");
+  if (!badge) return;
+  const count = state.favorites.length;
+  badge.hidden = count === 0;
+  badge.textContent = count > 99 ? "99+" : String(count);
+}
+
+function syncFavoriteButton(button, track) {
+  if (!button || !track) return;
+  const on = state.favoriteIds.has(track.uid);
+  button.classList.toggle("is-fav", on);
+  button.title = on ? "取消收藏" : "收藏";
+  button.setAttribute("aria-pressed", on ? "true" : "false");
+  button.setAttribute("aria-label", `${on ? "取消收藏" : "收藏"} ${track.title}`);
+}
+
+function refreshFavoriteRowStates() {
+  for (const button of $$('#results [data-act="favorite"]')) {
+    const row = button.closest("[data-uid]");
+    const track = state.results.get(row?.dataset.uid);
+    if (track) syncFavoriteButton(button, track);
+  }
+}
+
+function favoriteButton(track) {
+  const button = el(
+    "button",
+    {
+      type: "button",
+      class: "row-btn fav-btn",
+      dataset: { act: "favorite" },
+    },
+    icon("star")
+  );
+  syncFavoriteButton(button, track);
+  return button;
+}
+
+async function toggleFavorite(track, next = !state.favoriteIds.has(track.uid)) {
+  if (!track || !track.uid) return;
+  const uid = track.uid;
+  if (next === state.favoriteIds.has(uid)) return;
+  try {
+    if (next) {
+      await api("api/favorites", { method: "POST", body: JSON.stringify({ uid }) });
+      state.favoriteIds.add(uid);
+      if (!state.favorites.some((item) => item.uid === uid)) {
+        state.favorites.unshift({ ...track, favorited_at: new Date().toISOString().slice(0, 19) });
+      }
+      toast("已收藏", `${track.title} 已加入收藏夹`, "success", 1800);
+    } else {
+      await api(`api/favorites/${encodeURIComponent(uid)}`, { method: "DELETE" });
+      state.favoriteIds.delete(uid);
+      state.favorites = state.favorites.filter((item) => item.uid !== uid);
+      toast("已取消收藏", track.title, "info", 1600);
+    }
+    updateFavoriteCount();
+    refreshFavoriteRowStates();
+    if (state.view === "favorites") renderFavorites();
+  } catch (error) {
+    toast(next ? "收藏失败" : "取消收藏失败", error.message, "error");
+  }
+}
+
+async function favoriteSelected() {
+  const tracks = [...state.selected].map((uid) => state.results.get(uid)).filter(Boolean);
+  if (!tracks.length) return;
+  const pending = tracks.filter((track) => !state.favoriteIds.has(track.uid));
+  if (!pending.length) {
+    toast("已经在收藏夹里", `${tracks.length} 首所选歌曲都已收藏。`, "info", 2000);
+    return;
+  }
+  try {
+    const payload = await api("api/favorites", {
+      method: "POST",
+      body: JSON.stringify({ uids: pending.map((track) => track.uid) }),
+    });
+    await loadFavorites(true);
+    const missing = Array.isArray(payload.missing) ? payload.missing.length : 0;
+    if (missing) {
+      toast(
+        "部分歌曲已收藏",
+        `${payload.added} 首加入收藏夹，${missing} 首的搜索结果已过期，请重新搜索。`,
+        "info",
+        4600
+      );
+    } else {
+      toast("已收藏", `${payload.added} 首已加入收藏夹。`, "success", 2200);
+    }
+  } catch (error) {
+    toast("收藏失败", error.message, "error");
+  }
+}
+
+function favoriteRow(track) {
+  const meta = sourceMeta(track.source);
+  const playing = state.playing?.uid === track.uid;
+  return el(
+    "div",
+    {
+      class: `fav-row${playing ? " is-playing" : ""}`,
+      dataset: { uid: track.uid, fav: "play" },
+      title: `播放 ${track.title}`,
+    },
+    el(
+      "div",
+      { class: "track-main" },
+      coverNode(track, "cover"),
+      el(
+        "div",
+        { class: "track-text" },
+        el("span", { class: "t-title", text: track.title, title: track.title }),
+        el("span", { class: "t-artist", text: track.artist_text, title: track.artist_text })
+      )
+    ),
+    el(
+      "div",
+      {},
+      el("span", {
+        class: `badge q-${track.max_quality}`,
+        text: track.max_quality === "flac" ? "无损" : track.max_quality_label,
+      })
+    ),
+    el(
+      "div",
+      { class: "lib-source fav-source" },
+      el(
+        "span",
+        { class: "source-pill" },
+        el("span", { class: "dot", style: `--c:${safeColor(meta.accent)}` }),
+        meta.short
+      )
+    ),
+    el(
+      "div",
+      { class: "row-actions" },
+      el(
+        "button",
+        {
+          type: "button",
+          class: "row-btn fav-btn is-fav",
+          dataset: { fav: "remove" },
+          title: "取消收藏",
+          "aria-label": `取消收藏 ${track.title}`,
+          "aria-pressed": "true",
+        },
+        icon("star")
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          class: "row-btn is-accent",
+          dataset: { fav: "play" },
+          title: "播放",
+          "aria-label": `播放 ${track.title}`,
+        },
+        icon("play")
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          class: "row-btn",
+          dataset: { fav: "download" },
+          title: "下载",
+          "aria-label": `下载 ${track.title}`,
+        },
+        icon("download")
+      )
+    )
+  );
+}
+
+function renderFavorites() {
+  const container = $("#favoritesList");
+  updateFavoriteCount();
+  const items = state.favorites;
+  const stats = $("#favoritesStats");
+  if (stats) {
+    stats.textContent = items.length
+      ? `共 ${items.length} 首 · 已保存在本机，重启后仍在。`
+      : "在搜索结果里点星标，喜欢的歌会留在这里。";
+  }
+  const playAll = $("#favoritesPlayAll");
+  if (playAll) playAll.disabled = !items.length;
+  if (state.view !== "favorites") {
+    if (container.childElementCount) favoritesWindow.clear();
+    return;
+  }
+  if (!items.length) {
+    favoritesWindow.clear();
+    container.replaceChildren(
+      el(
+        "div",
+        { class: "library-empty" },
+        el("h2", { text: "收藏夹还是空的" }),
+        el("p", { text: "去搜索页找歌，点每行右侧的星标就能收藏；下次打开还在。" }),
+        el("button", { class: "btn btn-primary", type: "button", onclick: () => switchView("search") }, "去搜索")
+      )
+    );
+    return;
+  }
+  favoritesWindow.show(items, () =>
+    el(
+      "div",
+      { class: "fav-head" },
+      el("span", { text: "歌曲" }),
+      el("span", { text: "音质" }),
+      el("span", { text: "音源" }),
+      el("span", { text: "操作", style: "text-align:right" })
+    )
+  );
+}
+
 /* ---------- 歌词（顶部单行，可拖动） ---------- */
 
 function clampLyricsPosition() {
@@ -1649,7 +1916,7 @@ function confirmDialog(title, message, confirmLabel = "确认删除") {
 /* ---------- 视图切换 ---------- */
 
 function switchView(view) {
-  if (!["now", "search", "library", "settings"].includes(view)) view = "search";
+  if (!["now", "search", "library", "favorites", "settings"].includes(view)) view = "search";
   if (view === "now" && !state.playing) startList([sampleTrack], 0, false);
   document.body.dataset.view = view;
   const previous = state.view;
@@ -1662,6 +1929,7 @@ function switchView(view) {
     indexedSongs = null;
     searchTexts = [];
   }
+  if (previous === "favorites" && view !== previous) favoritesWindow.clear();
   $$(".view").forEach((section) => {
     section.hidden = section.id !== `view-${view}`;
     if (section.hidden) section.classList.remove("view-enter");
@@ -1678,13 +1946,16 @@ function switchView(view) {
     history.replaceState(null, "", url);
   }
   if (view === "library") loadLibrary();
+  if (view === "favorites") renderFavorites();
   if (view === "settings") loadSettings();
   window.scrollTo(0, 0);
 }
 
 function routeFromHash() {
   const view = location.hash.replace("#", "");
-  switchView(["now", "search", "library", "settings"].includes(view) ? view : location.search ? "search" : "now");
+  switchView(
+    ["now", "search", "library", "favorites", "settings"].includes(view) ? view : location.search ? "search" : "now"
+  );
 }
 
 init();
