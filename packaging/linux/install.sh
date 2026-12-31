@@ -32,6 +32,6 @@ gtk-update-icon-cache "$DATA_HOME/icons/hicolor" >/dev/null 2>&1 || true
 
 echo
 echo "安装完成。"
-echo "  应用菜单：音乐坞 MusicDock"
+echo "  应用菜单：小雅音乐坞 MusicDock"
 echo "  命令行启动：$INSTALL_DIR/MusicDock"
 echo "  卸载：$HERE/uninstall.sh"
