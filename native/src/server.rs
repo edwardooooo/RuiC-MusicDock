@@ -534,6 +534,34 @@ fn api(st: &State, method: &str, path: &str, q: &str, body: V) -> Result<V> {
             param(q, "q").trim(),
             param(q, "limit").parse().unwrap_or(200),
         ),
+        ("GET", "favorites") => db.lock().unwrap().favorites(),
+        ("POST", "favorites") => {
+            let mut uids: Vec<String> = Vec::new();
+            if let Some(list) = body["uids"].as_array() {
+                for item in list {
+                    let uid = item.as_str().unwrap_or("").trim();
+                    if !uid.is_empty() {
+                        uids.push(uid.to_owned());
+                    }
+                }
+            } else {
+                let uid = s(&body["uid"]).trim();
+                if !uid.is_empty() {
+                    uids.push(uid.to_owned());
+                }
+            }
+            if uids.is_empty() {
+                return Err("缺少歌曲 uid".into());
+            }
+            db.lock().unwrap().add_favorites(&uids)
+        }
+        ("DELETE", p) if p.starts_with("favorites/") => {
+            let uid = decode(&p[10..]);
+            if uid.is_empty() {
+                return Err("缺少歌曲 uid".into());
+            }
+            db.lock().unwrap().remove_favorite(&uid)
+        }
         ("POST", "playlist") => {
             let (mut v, tracks) = sources::playlist(s(&body["url"]))?;
             v["tracks"] = db.lock().unwrap().remember(tracks)?;
