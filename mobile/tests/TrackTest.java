@@ -1,6 +1,6 @@
 package com.ruic.musicdock;
 
-import java.util.TreeMap;
+import java.util.*;
 import org.json.*;
 
 public class TrackTest {
@@ -15,6 +15,12 @@ public class TrackTest {
         JSONArray cc=new JSONArray("[{'upload_id':1,'files':[{'file_name':'a.mp3','download_url':'https://example.org/a.mp3'},{'file_name':'a.flac','download_url':'https://example.org/a.flac'}]}]");
         check(Sources.parse(4,cc,true).get(0).quality.equals("FLAC"));
         check(Sources.parse(4,cc,false).get(0).quality.equals("MP3"));
+        Track fav=new Track(1,"42","Piano","歌手",180,"https://example.org/cover.jpg","https://example.org/a.mp3","MP3");
+        java.util.List<Track> restored=Favorites.decode(Favorites.encode(Arrays.asList(fav,fav,t)));
+        check(restored.size()==2&&restored.get(0).key().equals(fav.key())&&restored.get(0).title.equals("Piano")
+            &&restored.get(0).link.equals("https://example.org/a.mp3")&&restored.get(0).cover.equals("https://example.org/cover.jpg")
+            &&restored.get(0).quality.equals("MP3")&&restored.get(0).duration==180&&restored.get(1).key().equals(t.key()));
+        check(Favorites.decode("").isEmpty()&&Favorites.decode("not json").isEmpty()&&Favorites.decode("[\\\"broken\\\"]").isEmpty());
         try{Sources.secure("file:///tmp/song");throw new AssertionError();}catch(java.io.IOException expected){}
         System.out.println("MusicDock Java core tests passed");
     }
