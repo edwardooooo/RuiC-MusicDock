@@ -518,7 +518,7 @@ fn api(st: &State, method: &str, path: &str, q: &str, body: V) -> Result<V> {
             let db = db.lock().unwrap();
             let cfg = db.settings()?;
             Ok(
-                json!({"app":"MusicDock","app_cn":"音乐坞","version":env!("CARGO_PKG_VERSION"),"uptime":st.start.elapsed().as_secs(),
+                json!({"app":"MusicDock","app_cn":"小雅音乐坞","version":env!("CARGO_PKG_VERSION"),"uptime":st.start.elapsed().as_secs(),
               "sources":sources::list(&serde_json::from_str(sources::SITES)?).len(),"active_jobs":sources::list(&jobs["active"]).len(),
               "library":db.stats()?,"music_dir":cfg["save_dir"],"mirror_enabled":cfg["mirror_enabled"]}),
             )
