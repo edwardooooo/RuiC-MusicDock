@@ -147,8 +147,7 @@ struct Home: View {
                 .resizable().scaledToFill()
                 .frame(width:34,height:34)
                 .clipShape(Circle())
-                .overlay(Circle().stroke(LinearGradient(colors:[.white,.gold],startPoint:.topLeading,endPoint:.bottomTrailing),lineWidth:1))
-                .shadow(color:.gold.opacity(0.25),radius:5)
+                .shadow(color:.black.opacity(0.28),radius:5)
                 .rotationEffect(.degrees(spinning ? 360 : 0))
                 .animation(spinning ? .linear(duration:9).repeatForever(autoreverses:false) : .default,value:spinning)
             VStack(alignment:.leading,spacing:2) {
@@ -356,7 +355,7 @@ struct Home: View {
                 Toggle("无损优先",isOn:$high)
                 Button("搜索音源") { panel = .sources }
                 NavigationLink { Accounts() } label: { Label("账号与登录",systemImage:"person.crop.circle") }
-                Text("小雅音乐坞 2.1.5\n示例曲目首次播放从项目仓库读取。导入和下载的歌曲仅保存在应用内，卸载前请先导出。仅保存有权下载的内容。5sing 使用 HTTP，可在音源设置关闭。").font(.footnote).foregroundColor(.secondary)
+                Text("小雅音乐坞 2.1.6\n示例曲目首次播放从项目仓库读取。导入和下载的歌曲仅保存在应用内，卸载前请先导出。仅保存有权下载的内容。5sing 使用 HTTP，可在音源设置关闭。").font(.footnote).foregroundColor(.secondary)
             }
         case .sources:
             List(0..<9,id:\.self) { i in
