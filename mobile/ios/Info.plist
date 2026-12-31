@@ -10,7 +10,7 @@
             <key>CFBundleURLSchemes</key><array><string>com.ruic.musicdock</string></array>
         </dict>
     </array>
-    <key>CFBundleDisplayName</key><string>音乐坞</string>
+    <key>CFBundleDisplayName</key><string>小雅音乐坞</string>
     <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
