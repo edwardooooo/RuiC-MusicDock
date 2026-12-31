@@ -65,7 +65,7 @@ final class Auth {
             if(value==null)return "";
             if(value.getLong("expires")<=System.currentTimeMillis()||
                 !value.getString("client").equals(config(site).getString("clientID")))return "授权已过期，请重新授权";
-            return "已授权音乐坞";
+            return "已授权小雅音乐坞";
         }catch(Exception e){return "无法读取授权，请重新授权";}
     }
     static void remove(Main a,String id){
