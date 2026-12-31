@@ -4,7 +4,7 @@
 <dict>
 <key>CFBundleIdentifier</key><string>com.ruic.musicdock.rust</string>
 <key>CFBundleName</key><string>MusicDock</string>
-<key>CFBundleDisplayName</key><string>音乐坞</string>
+<key>CFBundleDisplayName</key><string>小雅音乐坞</string>
 <key>CFBundleExecutable</key><string>MusicDock</string>
 <key>CFBundleIconFile</key><string>musicdock.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
