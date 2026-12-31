@@ -1,5 +1,5 @@
 use crate::*;
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 use sources::Track;
 
 pub struct Db {
@@ -202,15 +202,83 @@ impl Db {
         Ok(V::Array(out))
     }
     pub fn track(&self, uid: &str) -> Result<Track> {
+        // 收藏的曲目会复制一份到 favorites，搜索缓存过期或重启后仍可试听、下载。
         let (a, b): (String, String) = self
             .db
             .query_row(
-                "SELECT data,extra FROM tracks WHERE uid=? AND expires>=unixepoch()",
+                "SELECT data,extra FROM tracks WHERE uid=?1 AND expires>=unixepoch()
+                 UNION ALL
+                 SELECT data,extra FROM favorites WHERE uid=?1 LIMIT 1",
                 [uid],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .map_err(|_| "搜索结果已过期，请重新搜索")?;
         Ok(Track(serde_json::from_str(&a)?, serde_json::from_str(&b)?))
+    }
+    pub fn favorites(&self) -> Result<V> {
+        let mut st = self.db.prepare(
+            "SELECT data,created_at FROM favorites ORDER BY datetime(created_at) DESC,rowid DESC",
+        )?;
+        let rows = st
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let items: Vec<V> = rows
+            .into_iter()
+            .filter_map(|(raw, created)| {
+                let mut data: V = serde_json::from_str(&raw).ok()?;
+                data["favorited_at"] = json!(created);
+                Some(data)
+            })
+            .collect();
+        let count = items.len();
+        Ok(json!({"items":items,"count":count}))
+    }
+    pub fn add_favorites(&self, uids: &[String]) -> Result<V> {
+        let (mut added, mut existing) = (0usize, 0usize);
+        let mut missing = Vec::new();
+        for uid in uids {
+            if uid.is_empty() {
+                continue;
+            }
+            let known: Option<i64> = self
+                .db
+                .query_row("SELECT 1 FROM favorites WHERE uid=?", [uid.as_str()], |r| {
+                    r.get(0)
+                })
+                .optional()?;
+            if known.is_some() {
+                existing += 1;
+                continue;
+            }
+            let row = self
+                .db
+                .query_row(
+                    "SELECT data,extra FROM tracks WHERE uid=? AND expires>=unixepoch()",
+                    [uid.as_str()],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+                )
+                .optional()?;
+            let Some((data, extra)) = row else {
+                missing.push(uid.clone());
+                continue;
+            };
+            self.db.execute(
+                "INSERT INTO favorites(uid,data,extra,created_at)
+                 VALUES (?,?,?,strftime('%Y-%m-%dT%H:%M:%S','now','localtime'))",
+                params![uid, data, extra],
+            )?;
+            added += 1;
+        }
+        if added == 0 && existing == 0 && !missing.is_empty() {
+            return Err("搜索结果已过期，请重新搜索后再收藏".into());
+        }
+        Ok(json!({"ok":true,"added":added,"existing":existing,"missing":missing}))
+    }
+    pub fn remove_favorite(&self, uid: &str) -> Result<V> {
+        let removed = self
+            .db
+            .execute("DELETE FROM favorites WHERE uid=?", [uid])?;
+        Ok(json!({"ok":true,"removed":removed}))
     }
     pub fn lyrics(&self, uid: &str) -> Option<V> {
         let text: String = self
