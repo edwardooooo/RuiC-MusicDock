@@ -90,7 +90,7 @@ Maintainer: HRuiCcc <HRuiCcc@users.noreply.github.com>
 Depends: libgtk-3-0 | libgtk-3-0t64, libwebkit2gtk-4.1-0, libcurl4 | libcurl4t64, xdg-utils
 Recommends: libnotify4
 Description: MusicDock - local-first multi-source music player
- 音乐坞 2.1 桌面版（Rust + 系统 WebKitGTK）：多音源聚合搜索、无损优先下载、本地曲库与播放器。
+ 小雅音乐坞 2.1 桌面版（Rust + 系统 WebKitGTK）：多音源聚合搜索、无损优先下载、本地曲库与播放器。
 EOF
   dpkg-deb --build --root-owner-group "$DEB_ROOT" "$ROOT/dist/MusicDock-${VERSION}-Linux-${ARCH}.deb"
 fi
