@@ -21,6 +21,13 @@ import Foundation
         precondition(API.parse(4,[cc],true)[0].format == "FLAC")
         precondition(API.parse(4,[cc],false)[0].format == "MP3")
         precondition((try? API.url("file:///downloads/test.mp3")) == nil)
+        let fav = Track(source:1,sid:"42",title:"Piano",artist:"歌手",duration:180,cover:"https://example.org/cover.jpg",
+                        link:"https://example.org/a.mp3",format:"MP3")
+        let restored = FavoritesStore.decode(FavoritesStore.encode([fav,fav,Track.tide]))
+        precondition(restored.count == 2 && restored[0].id == fav.id && restored[0].link == "https://example.org/a.mp3"
+                     && restored[0].cover == "https://example.org/cover.jpg" && restored[0].duration == 180
+                     && restored[0].format == "MP3" && restored[1].id == Track.tide.id)
+        precondition(FavoritesStore.decode(Data()).isEmpty && FavoritesStore.decode(Data("not json".utf8)).isEmpty)
         let data = try Data(contentsOf:URL(fileURLWithPath:"../shared/accounts.json"))
         let sites = try MusicSite.load(data)
         precondition(sites.count == 5)
