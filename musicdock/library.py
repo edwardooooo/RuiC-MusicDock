@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import DB_PATH, MUSIC_DIR
+from .models import Track
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS downloads (
@@ -34,6 +35,12 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS favorites (
+    uid TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_favorites_created ON favorites(created_at DESC);
 """
 
 _DEFAULT_SETTINGS = {
@@ -169,6 +176,63 @@ class Library:
                 )
             conn.commit()
         return self.settings()
+
+    def favorites(self) -> list[dict[str, Any]]:
+        """收藏夹列表（只返回前端可见字段）。"""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT data, created_at FROM favorites "
+                "ORDER BY datetime(created_at) DESC, rowid DESC"
+            ).fetchall()
+        items: list[dict[str, Any]] = []
+        for row in rows:
+            try:
+                track = Track.from_dict(json.loads(row["data"]))
+            except (json.JSONDecodeError, TypeError, ValueError):
+                continue
+            item = track.to_dict()
+            item["favorited_at"] = row["created_at"]
+            items.append(item)
+        return items
+
+    def favorite_track(self, uid: str) -> Track | None:
+        """按 uid 取回完整的收藏曲目（包含解析直链所需的 extra）。"""
+        with self._connect() as conn:
+            row = conn.execute("SELECT data FROM favorites WHERE uid = ?", (uid,)).fetchone()
+        if row is None:
+            return None
+        try:
+            return Track.from_dict(json.loads(row["data"]))
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return None
+
+    def add_favorites(self, tracks: list[Track]) -> dict[str, Any]:
+        added = 0
+        existing = 0
+        created_at = datetime.now().isoformat(timespec="seconds")
+        with self._connect() as conn:
+            for track in tracks:
+                found = conn.execute(
+                    "SELECT 1 FROM favorites WHERE uid = ?", (track.uid,)
+                ).fetchone()
+                if found:
+                    existing += 1
+                    continue
+                payload = track.to_dict()
+                payload["extra"] = track.extra
+                conn.execute(
+                    "INSERT INTO favorites(uid, data, created_at) VALUES (?, ?, ?)",
+                    (track.uid, json.dumps(payload, ensure_ascii=False), created_at),
+                )
+                added += 1
+            conn.commit()
+        return {"ok": True, "added": added, "existing": existing, "missing": []}
+
+    def remove_favorite(self, uid: str) -> dict[str, Any]:
+        with self._connect() as conn:
+            cursor = conn.execute("DELETE FROM favorites WHERE uid = ?", (uid,))
+            conn.commit()
+        return {"ok": True, "removed": int(cursor.rowcount or 0)}
 
     @staticmethod
     def _row(row: sqlite3.Row | None) -> dict[str, Any] | None:
