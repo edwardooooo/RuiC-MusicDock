@@ -11,7 +11,7 @@ function initAccounts() {
   function showAccounts() {
     const body = el("div", {}, el("p",{class:"platform-info",text: bridge ?
       "用手机扫描平台官方二维码，登录状态独立保存在本机。登录后可从网易云、QQ 音乐或酷我导入公开歌单。" :
-      "将打开平台官网，请在官网完成登录。网页版可复制网易云、QQ 音乐或酷我的公开歌单链接，返回音乐坞导入。"}));
+      "将打开平台官网，请在官网完成登录。网页版可复制网易云、QQ 音乐或酷我的公开歌单链接，返回小雅音乐坞导入。"}));
     for (const [key,name,letter,tone,url] of platforms) {
       const launch = el("button",{class:"btn btn-ghost",text:bridge ? "扫码登录" : "官网扫码",onclick:async () => {
         if (!bridge) return window.open(url,"_blank","noopener,noreferrer");
