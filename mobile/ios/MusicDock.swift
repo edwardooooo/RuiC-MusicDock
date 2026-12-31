@@ -73,7 +73,8 @@ struct Home: View {
 
     private var shown: [Track] {
         if p.tab == 1 { return sourceFilter < 0 ? p.results : p.results.filter { $0.source == sourceFilter } }
-        if p.tab == 2 { return p.library.filter { filter.isEmpty || ($0.title+" "+$0.artist).localizedCaseInsensitiveContains(filter) } }
+        if p.tab == 2 { return p.favorites }
+        if p.tab == 3 { return p.library.filter { filter.isEmpty || ($0.title+" "+$0.artist).localizedCaseInsensitiveContains(filter) } }
         return p.jobs.map(\.item)
     }
     private func symbol(_ name: String, _ label: String, size: CGFloat = 18, _ action: @escaping () -> Void) -> some View {
@@ -87,7 +88,7 @@ struct Home: View {
     private func runSearch() { sourceFilter = -1; change(1); p.search(query,mask:sources) }
     private func save(_ song: Track) {
         if let local = p.saved(song) { file = local; panel = .files }
-        else { p.enqueue([song]); change(3) }
+        else { p.enqueue([song]); change(4) }
     }
     private func select(_ song: Track) {
         if selected.contains(song.id) { selected.remove(song.id) } else { selected.insert(song.id) }
@@ -134,7 +135,7 @@ struct Home: View {
         } message: { Text(p.message ?? "") }
         .fileImporter(isPresented:$picking,allowedContentTypes:[.audio,UTType(filenameExtension:"lrc") ?? .plainText],allowsMultipleSelection:true) { result in
             switch result {
-            case .success(let urls): p.importFiles(urls); change(3)
+            case .success(let urls): p.importFiles(urls); change(4)
             case .failure: p.message = "无法打开文件"
             }
         }
@@ -151,17 +152,17 @@ struct Home: View {
             HStack(spacing:0) {
                 symbol("slider.horizontal.3","设置") { panel = .settings }
                 symbol("text.badge.plus","导入歌单") { panel = .playlist }
-                symbol("arrow.down.to.line","下载队列") { change(3) }
+                symbol("arrow.down.to.line","下载队列") { change(4) }
             }.glass()
         }
     }
     private var bottom: some View {
         HStack(spacing:0) {
-            ForEach(0..<3,id:\.self) { i in
+            ForEach(0..<4,id:\.self) { i in
                 Button { change(i) } label: {
                     HStack(spacing:6) {
-                        Image(systemName:["waveform","magnifyingglass","music.note.list"][i]).foregroundColor(p.tab == i ? .gold : .secondary)
-                        Text(["正在播放","搜索","曲库"][i]).lineLimit(1).minimumScaleFactor(0.75)
+                        Image(systemName:["waveform","magnifyingglass","star","music.note.list"][i]).foregroundColor(p.tab == i ? .gold : .secondary)
+                        Text(["正在播放","搜索","收藏","曲库"][i]).lineLimit(1).minimumScaleFactor(0.75)
                     }
                     .font(.subheadline.bold()).frame(maxWidth:.infinity,minHeight:44)
                     .background(p.tab == i ? Color.white.opacity(0.15) : .clear,in:Capsule()).contentShape(Capsule())
@@ -207,6 +208,8 @@ struct Home: View {
                             .font(.footnote).foregroundColor(.secondary).lineLimit(1)
                     }
                     Spacer()
+                    symbol(p.favorite(p.current) ? "star.fill" : "star","收藏") { p.toggleFavorite(p.current) }
+                        .foregroundColor(p.favorite(p.current) ? .gold : .secondary)
                     symbol(p.saved(p.current) == nil ? "arrow.down.to.line" : "checkmark","下载或管理") { save(p.current) }.foregroundColor(.gold)
                     symbol("list.bullet","播放列表") { panel = .queue }
                 }
@@ -236,7 +239,7 @@ struct Home: View {
     private var browser: some View {
         let tracks = shown
         return VStack(alignment:.leading,spacing:12) {
-            Text(["","搜索音乐","本地曲库","下载队列"][p.tab]).font(.title2.bold())
+            Text(["","搜索音乐","收藏夹","本地曲库","下载队列"][p.tab]).font(.title2.bold())
             if p.tab == 1 {
                 HStack {
                     Image(systemName:"magnifyingglass").foregroundColor(.ice)
@@ -251,7 +254,7 @@ struct Home: View {
                     Button("导入歌单") { panel = .playlist }
                 }.font(.subheadline).padding(.vertical,5)
             }
-            if p.tab == 2 {
+            if p.tab == 3 {
                 TextField("筛选曲库",text:$filter).focused($keyboard).padding(12).glass(16)
             }
             HStack {
@@ -268,12 +271,24 @@ struct Home: View {
                 Text(summary(tracks.count)).font(.caption).foregroundColor(.secondary).lineLimit(2)
                 Spacer()
                 if p.tab == 1 && !tracks.isEmpty {
-                    Button(batch ? (selected.isEmpty ? "取消" : "下载所选") : "多选") {
-                        if batch && !selected.isEmpty { p.enqueue(tracks.filter { selected.contains($0.id) }); change(3) }
-                        else { batch.toggle() }
+                    if batch {
+                        if !selected.isEmpty {
+                            Button("收藏所选") {
+                                p.addFavorites(tracks.filter { selected.contains($0.id) })
+                                selected.removeAll(); batch = false
+                            }
+                        }
+                        Button(selected.isEmpty ? "取消" : "下载所选") {
+                            if selected.isEmpty { batch = false }
+                            else { p.enqueue(tracks.filter { selected.contains($0.id) }); change(4) }
+                        }
+                    } else {
+                        Button("多选") { batch = true }
                     }
-                } else if p.tab == 2 { Button("＋ 导入音频") { picking = true } }
-                else if p.tab == 3 { Button("清除已结束") { p.clearJobs() } }
+                } else if p.tab == 2 {
+                    if !tracks.isEmpty { Button("播放全部") { p.play(tracks,0); change(0) } }
+                } else if p.tab == 3 { Button("＋ 导入音频") { picking = true } }
+                else if p.tab == 4 { Button("清除已结束") { p.clearJobs() } }
             }.font(.subheadline.bold()).foregroundColor(.gold).frame(minHeight:34)
             ScrollView {
                 LazyVStack(spacing:0) {
@@ -287,8 +302,9 @@ struct Home: View {
         }.padding(.horizontal,16).padding(.top,8).frame(maxHeight:.infinity,alignment:.top)
     }
     private func summary(_ count: Int) -> String {
-        if p.tab == 3 { return "\(count) 个任务" }
-        if p.tab == 2 { return "\(count) 首 · 离线可听" }
+        if p.tab == 4 { return "\(count) 个任务" }
+        if p.tab == 3 { return "\(count) 首 · 离线可听" }
+        if p.tab == 2 { return count == 0 ? "搜索歌曲后点 ☆ 收藏" : "\(count) 首 · 点星标可取消收藏" }
         if batch { return "已选 \(selected.count) 首" }
         if p.pending > 0 { return "\(count) 首 · 还有 \(p.pending) 个源搜索中" }
         if p.errors > 0 { return "\(count) 首 · \(p.errors) 个源未响应" }
@@ -303,7 +319,7 @@ struct Home: View {
             Button {
                 if batch { select(t) }
                 else if p.tab != 3 || saved {
-                    if p.tab == 3 { p.play([t],0) } else { p.play(list,i) }
+                    if p.tab == 4 { p.play([t],0) } else { p.play(list,i) }
                     change(0)
                 }
             } label: {
@@ -311,10 +327,14 @@ struct Home: View {
                     Artwork(song:t)
                     VStack(alignment:.leading,spacing:6) {
                         Text(t.title).font(.headline).foregroundColor(p.current.id == t.id || selected.contains(t.id) ? .gold : .white)
-                        Text(p.tab == 3 ? job?.message ?? "" : text).font(.caption).foregroundColor(.secondary)
+                        Text(p.tab == 4 ? job?.message ?? "" : text).font(.caption).foregroundColor(.secondary)
                     }.lineLimit(1)
                     Spacer()
                 }.contentShape(Rectangle())
+            }
+            if !batch {
+                symbol(p.favorite(t) ? "star.fill" : "star",p.favorite(t) ? "取消收藏" : "收藏") { p.toggleFavorite(t) }
+                    .foregroundColor(p.favorite(t) ? .gold : .secondary)
             }
             if batch { symbol(selected.contains(t.id) ? "checkmark.circle.fill" : "circle","选择") { select(t) } }
             else if busy { symbol("stop.fill","取消下载") { p.cancel(t.id) } }
@@ -329,7 +349,7 @@ struct Home: View {
                 Toggle("无损优先",isOn:$high)
                 Button("搜索音源") { panel = .sources }
                 NavigationLink { Accounts() } label: { Label("账号与登录",systemImage:"person.crop.circle") }
-                Text("音乐坞 2.1.1\n示例曲目首次播放从项目仓库读取。导入和下载的歌曲仅保存在应用内，卸载前请先导出。仅保存有权下载的内容。5sing 使用 HTTP，可在音源设置关闭。").font(.footnote).foregroundColor(.secondary)
+                Text("音乐坞 2.1.4\n示例曲目首次播放从项目仓库读取。导入和下载的歌曲仅保存在应用内，卸载前请先导出。仅保存有权下载的内容。5sing 使用 HTTP，可在音源设置关闭。").font(.footnote).foregroundColor(.secondary)
             }
         case .sources:
             List(0..<9,id:\.self) { i in
