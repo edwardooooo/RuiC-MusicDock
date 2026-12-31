@@ -1,10 +1,10 @@
-# 音乐坞移动版账号接入
+# 小雅音乐坞移动版账号接入
 
 ## 本地登录
 
-「打开官方 App 或浏览器」仅将用户交给平台。Android 用已知包名打开对应平台，未安装则使用 HTTPS 链接。iPhone 尝试 [Universal Links](https://developer.apple.com/documentation/uikit/uiapplication/openexternalurloptionskey/universallinksonly)，由系统与平台的关联配置决定是否打开 App。外部登录不产生音乐坞的访问令牌。
+「打开官方 App 或浏览器」仅将用户交给平台。Android 用已知包名打开对应平台，未安装则使用 HTTPS 链接。iPhone 尝试 [Universal Links](https://developer.apple.com/documentation/uikit/uiapplication/openexternalurloptionskey/universallinksonly)，由系统与平台的关联配置决定是否打开 App。外部登录不产生小雅音乐坞的访问令牌。
 
-「在音乐坞内登录 / 查看」沿用桌面版打开平台官网的方式。入口依据仓库 `native/sites.json`，只允许指定 HTTPS 域名用于主页面。共享资源 `shared/account-ui.js` 只根据顶栏可见控件返回已登录、出现登录入口或无法判断这三种结果。只有用户点「官网登录」才尝试点击官网的登录入口。没有注入账号凭据、自动同意协议或把网页 Cookie 复制到音乐接口的逻辑。
+「在小雅音乐坞内登录 / 查看」沿用桌面版打开平台官网的方式。入口依据仓库 `native/sites.json`，只允许指定 HTTPS 域名用于主页面。共享资源 `shared/account-ui.js` 只根据顶栏可见控件返回已登录、出现登录入口或无法判断这三种结果。只有用户点「官网登录」才尝试点击官网的登录入口。没有注入账号凭据、自动同意协议或把网页 Cookie 复制到音乐接口的逻辑。
 
 Android 使用系统 [CookieManager](https://developer.android.com/reference/android/webkit/CookieManager) 管理站内会话，iPhone 使用 [WKWebsiteDataStore](https://developer.apple.com/documentation/webkit/wkwebsitedatastore/default())。普通偏好设置保存用于显示的上次识别时间。时间记录不能证明会话仍有效，也不作为任何 API 的授权依据。登录时使用系统为应用提供的同一个网站数据存储，同域名和共用登录服务可能共享登录状态。网站改版、限制嵌入页面、过期或用户在其他设备退出后，均可能需要重新登录。
 
