@@ -25,6 +25,14 @@ final class Icons extends View {
                 for(int i=0;i<2;i++){int y=8+8*i,x=9+6*i;line(c,3,y,x-3,y);line(c,x+3,y,21,y);c.drawCircle(x,y,2.6f,p);}break;
             case "queue":for(int i=0;i<3;i++){c.drawPoint(4,6+i*6,p);line(c,9,6+i*6,20,6+i*6);}break;
             case "music":c.drawCircle(6,17,3,p);c.drawCircle(16,15,3,p);line(c,9,17,9,6);line(c,9,6,19,4);line(c,19,4,19,15);break;
+            case "star":case "starFill":{
+                float[][] pts={{12,3},{14.7f,8.6f},{21,9.5f},{16.4f,14f},{17.5f,20.3f},{12,17.4f},{6.5f,20.3f},{7.6f,14f},{3,9.5f},{9.3f,8.6f}};
+                Path star=new Path();star.moveTo(pts[0][0],pts[0][1]);
+                for(int i=1;i<pts.length;i++)star.lineTo(pts[i][0],pts[i][1]);
+                star.close();
+                if(name.equals("starFill")){p.setStyle(Paint.Style.FILL_AND_STROKE);p.setStrokeWidth(1.4f);}
+                c.drawPath(star,p);break;
+            }
             case "pulse":line(c,4,11,4,13);line(c,8,7,8,17);line(c,12,3,12,21);line(c,16,9,16,15);line(c,20,6,20,18);break;
             case "lyrics":
                 c.drawRoundRect(3,4,21,18,4,4,p);line(c,7,9,17,9);line(c,7,13,13,13);line(c,8,18,6,21);break;
